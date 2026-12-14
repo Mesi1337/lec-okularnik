@@ -47,6 +47,10 @@ h1{background:linear-gradient(100deg,#d4213d 30%,#ffb300 45%,#fff3a0 50%,#ffb300
 #menu.hide~#stik{display:none}
 @keyframes peek{0%{right:auto;left:-20px;transform:translateY(105%) rotate(14deg)}6%,22%{left:-14px;transform:translateY(8%) rotate(14deg)}28%{left:-20px;transform:translateY(105%) rotate(14deg)}
 29%,49%{left:auto;right:-20px;transform:translateY(105%) rotate(-14deg)}50%{left:auto;right:-20px;transform:translateY(105%) rotate(-14deg)}56%,72%{left:auto;right:-14px;transform:translateY(8%) rotate(-14deg)}78%,100%{left:auto;right:-20px;transform:translateY(105%) rotate(-14deg)}}
+#react{position:fixed;right:-4px;bottom:62px;width:140px;height:140px;object-fit:contain;pointer-events:none;z-index:30;transform-origin:80% 100%;display:none}
+#react.on{display:block;animation:rin .45s cubic-bezier(.2,1.7,.4,1),wig .8s ease-in-out .45s infinite alternate}
+@keyframes rin{from{transform:translateY(120%) scale(.3) rotate(30deg)}}
+@keyframes wig{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="rst" class="hide">↻ OD NOWA</button>
@@ -184,8 +188,12 @@ function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHe
 addEventListener('resize',resize);resize();
 const SWEET=2.4,WIN=1.6;
 let G;
-function reset(){G={stuck:false,bow:null,nextBow:150+Math.random()*350,ride:null,nextYell:90,ang:45,hold:false,boom:0,cheer:0,squash:0,st:'menu',t:0,bx:1.3,by:9,vx:0,vy:0,rot:0,spin:0,boost:1,swing:0,clouds:[],nextC:35,parts:[],msg:'',msgT:0,ppm:32,cx:-4,cy:0,dist:0,shake:0,wait:0}}
+function reset(){react();G={stuck:false,bow:null,nextBow:150+Math.random()*350,ride:null,nextYell:90,ang:45,hold:false,boom:0,cheer:0,squash:0,st:'menu',t:0,bx:1.3,by:9,vx:0,vy:0,rot:0,spin:0,boost:1,swing:0,clouds:[],nextC:35,parts:[],msg:'',msgT:0,ppm:32,cx:-4,cy:0,dist:0,shake:0,wait:0}}
 reset();
+/* naklejki reagujące na grę */
+var reactT=0,RE={};for(const n of ['palec','kozak','glowa','slina']){RE[n]=new Image();RE[n].src=n+'.webp'}
+function react(n,ms){let e=document.getElementById('react');if(!e){e=document.createElement('img');e.id='react';e.alt='';document.body.appendChild(e)}
+ clearTimeout(reactT);e.className='';if(!n||!RE)return;e.src=RE[n].src;void e.offsetWidth;e.className='on';reactT=setTimeout(()=>e.className='',ms||2200)}
 function say(m,t){G.msg=m;G.msgT=t||1.4}
 function burst(px,py,col,n){for(let i=0;i<n;i++)G.parts.push({x:px,y:py,vx:(Math.random()-.5)*18,vy:(Math.random()-.3)*16,l:.7+Math.random()*.4,c:col})}
 const BOW_L=110,BOW_H=32,bowY=u=>1+Math.sin(Math.PI*u)*BOW_H;
@@ -209,7 +217,7 @@ function release(){if(!G.hold)return;G.hold=false;if(G.st==='fall')tap()}
 function tap(){
  if(G.st==='fall'){if(G.swing)return;G.swing=.0001;const d=(G.by-SWEET)/WIN;tone(180,.12,'sawtooth',.08,80);
   if(Math.abs(d)<=1){const q=1-Math.abs(d),ang=G.ang*Math.PI/180,perf=q>.85,v=22+26*q+(perf?8:0);
-   G.vx=Math.cos(ang)*v;G.vy=Math.sin(ang)*v;G.spin=4+q*6;countHit();G.st='fly';G.boost=1;if(perf)G.boom=.7;if(q>.55)shout([0,4,6,8],perf&&Math.random()<.35);if(q>.5)G.cheer=2.2;G.shake=perf?.45:.2;burst(G.bx,G.by,perf?'#ffd400':'#fff',perf?40:14);
+   G.vx=Math.cos(ang)*v;G.vy=Math.sin(ang)*v;G.spin=4+q*6;countHit();G.st='fly';G.boost=1;if(perf){G.boom=.7;react('palec',2000)}if(q>.55)shout([0,4,6,8],perf&&Math.random()<.35);if(q>.5)G.cheer=2.2;G.shake=perf?.45:.2;burst(G.bx,G.by,perf?'#ffd400':'#fff',perf?40:14);
    say(perf?'IDEALNIE! JAK Z PROCY!':q>.6?'NIEŹLE, SZWAGIER!':q>.3?'MOŻE BYĆ…':'LEDWO, LEDWO!');tone(perf?900:600,.3,'square',.18,100)}
   else say(d>0?'ZA WCZEŚNIE!':'ZA PÓŹNO!',1)}
  else if(G.st==='fly'&&!G.ride&&G.boost>0&&G.by>.3){G.boost--;G.vy=Math.max(G.vy*.25,0)+15;G.vx=Math.min(G.vx+6,Math.max(62,G.vx));G.spin+=4;burst(G.bx,G.by-1,'#ffe9a8',16);say('HOP!',.6);tone(300,.25,'triangle',.2,900)}
@@ -217,17 +225,17 @@ function tap(){
 function step(dt){G.t+=dt;if(G.st==='fly'&&G.dist>G.nextYell){shout([1,7]);G.nextYell+=150+Math.random()*200}G.boom-=dt;G.cheer-=dt;G.squash=Math.max(0,(G.squash||0)-dt);G.msgT-=dt;G.shake=Math.max(0,G.shake-dt);
  if(G.swing)G.swing+=dt;
  for(const p of G.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=14*dt;p.l-=dt}G.parts=G.parts.filter(p=>p.l>0);
- if(G.st==='fall'){G.vy-=10*dt;G.by+=G.vy*dt;if(G.by<=.9){G.by=.9;G.st='miss';G.wait=1.1;shout([11]);if(!G.swing)say('GAPA! NIE TRAFIŁEŚ');burst(G.bx,.2,'#c9a36a',14);tone(90,.3,'sawtooth',.2,40)}}
+ if(G.st==='fall'){G.vy-=10*dt;G.by+=G.vy*dt;if(G.by<=.9){G.by=.9;G.st='miss';G.wait=1.1;shout([11]);if(!G.swing)say('GAPA! NIE TRAFIŁEŚ');react('slina',2600);burst(G.bx,.2,'#c9a36a',14);tone(90,.3,'sawtooth',.2,40)}}
  else if(G.st==='miss'){G.wait-=dt;if(G.wait<=0){const n=G;reset();G.st='ready';G.msg='Jeszcze raz!';G.msgT=1}}
  else if(G.st==='fly'&&G.ride){rideStep(dt);genClouds()}
- else if(G.st==='fly'){genBow();const b=G.bow;if(b&&!b.used){const u=(G.bx-b.x)/BOW_L;if(u>=0&&u<=.85&&Math.abs(G.by-bowY(u))<3.6){b.used=true;G.ride={x:b.x,u0:u,t:0,vx:G.vx};say('TĘCZA!!! JAZDA!',1.6);G.shake=.3;shout([8,9],true);[0,2,4,7,9,12].forEach((n,k)=>setTimeout(()=>tone(440*Math.pow(2,n/12),.3,'triangle',.18),k*90));return}}
+ else if(G.st==='fly'){genBow();const b=G.bow;if(b&&!b.used){const u=(G.bx-b.x)/BOW_L;if(u>=0&&u<=.85&&Math.abs(G.by-bowY(u))<3.6){b.used=true;G.ride={x:b.x,u0:u,t:0,vx:G.vx};say('TĘCZA!!! JAZDA!',1.6);react('kozak',3000);G.shake=.3;shout([8,9],true);[0,2,4,7,9,12].forEach((n,k)=>setTimeout(()=>tone(440*Math.pow(2,n/12),.3,'triangle',.18),k*90));return}}
  G.vy-=14*dt;G.vx*=1-.05*dt;G.bx+=G.vx*dt;G.by+=G.vy*dt;G.rot+=G.spin*dt;G.dist=Math.max(0,G.bx-1.3);genClouds();
   for(const c of G.clouds)if(!c.used&&Math.abs(G.bx-c.x)<4.6&&Math.abs(G.by-c.y)<3.4){c.used=true;const T=TIER[c.tier];
-   if(c.tier){G.vx=Math.min(G.vx+T.vx,72);G.vy=Math.max(G.vy,0)+T.vy;G.boost=Math.min(G.boost+T.add,3);G.spin+=6;G.shake=.2+c.tier*.12;burst(c.x,c.y,T.col,20+c.tier*16);say(T.name+' CHMURA!',1.4);shout(c.tier>1?[9]:[3],c.tier>2);[0,4,7,12].slice(0,c.tier+1).forEach((n,k)=>setTimeout(()=>tone(520*Math.pow(2,n/12),.25,'square',.16),k*80))}
+   if(c.tier){G.vx=Math.min(G.vx+T.vx,72);G.vy=Math.max(G.vy,0)+T.vy;G.boost=Math.min(G.boost+T.add,3);G.spin+=6;G.shake=.2+c.tier*.12;burst(c.x,c.y,T.col,20+c.tier*16);say(T.name+' CHMURA!',1.4);react('kozak',1800);shout(c.tier>1?[9]:[3],c.tier>2);[0,4,7,12].slice(0,c.tier+1).forEach((n,k)=>setTimeout(()=>tone(520*Math.pow(2,n/12),.25,'square',.16),k*80))}
    else{G.vx=Math.min(G.vx+Math.max(2,9-G.dist/100),Math.max(56,G.vx));G.vy=Math.max(G.vy,0)+Math.max(7,12-G.dist/250);G.boost=Math.max(G.boost,Math.min(G.boost+1,2));G.spin+=3;burst(c.x,c.y,'#fff',22);say('CHMURKA! +ODBICIE',.9);shout([3]);tone(600,.25,'sine',.2,1300)}}
-  if(G.by<=.9){G.by=.9;if(!G.boost&&G.vx<12){G.st='done';G.stuck=true;G.wait=1.8;G.vx=G.vy=0;G.shake=.35;burst(G.bx,.3,'#8a5a34',34);burst(G.bx,.3,'#5a9e3f',14);say(G.dist.toFixed(1)+' m! GŁOWĄ W GLEBĘ!',2.2);tone(140,.4,'sawtooth',.25,35);shout([5,10])}else if(G.vy<-5){shout([5,10]);G.squash=.18;burst(G.bx,.2,'#c9a36a',12);G.vy*=-.55;G.vx*=.74;G.spin*=.7;G.shake=.12;tone(120,.15,'square',.15,60);if(Math.random()<.35)say(['AŁA!','O KURKA!','MATKO BOSKA!','ALE URWAŁ!'][Math.random()*4|0],.7)}
+  if(G.by<=.9){G.by=.9;if(!G.boost&&G.vx<12){G.st='done';G.stuck=true;G.wait=1.8;react('glowa',3000);G.vx=G.vy=0;G.shake=.35;burst(G.bx,.3,'#8a5a34',34);burst(G.bx,.3,'#5a9e3f',14);say(G.dist.toFixed(1)+' m! GŁOWĄ W GLEBĘ!',2.2);tone(140,.4,'sawtooth',.25,35);shout([5,10])}else if(G.vy<-5){shout([5,10]);G.squash=.18;burst(G.bx,.2,'#c9a36a',12);G.vy*=-.55;G.vx*=.74;G.spin*=.7;G.shake=.12;tone(120,.15,'square',.15,60);if(Math.random()<.35)say(['AŁA!','O KURKA!','MATKO BOSKA!','ALE URWAŁ!'][Math.random()*4|0],.7)}
     else{G.vy=0;G.vx-=14*dt;G.spin=G.vx*.6}
-    if(G.vx<1&&!G.stuck){G.st='done';G.wait=1;G.vx=0;say(G.dist.toFixed(1)+' m!',2)}}}
+    if(G.vx<1&&!G.stuck){G.st='done';G.wait=1;G.vx=0;say(G.dist.toFixed(1)+' m!',2);if(G.dist<150)react('slina',2600)}}}
  else if(G.st==='done'){G.wait-=dt;if(G.wait<=0){G.st='menu';finish()}}
  // kamera
  const fly=G.st==='fly'||G.st==='done'||(G.st==='menu'&&G.dist>0);
@@ -370,7 +378,7 @@ function offArrow(){if(G.st!=='fly'||SY(G.by)>-20)return;const px=Math.max(34,Ma
 function confetti(){for(let i=0;i<60;i++){const e=document.createElement('i');e.className='conf';e.style.left=Math.random()*100+'vw';e.style.background=['#d4213d','#fff','#ffd400','#2f8a3e'][i%4];e.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),3600)}}
 async function finish(){const name=$('nick').value.trim()||'Gracz',m=Math.round(G.dist*10)/10,pk='la_pb_'+keyOf(name),old=Math.max(+store.get(pk)||0,...Object.values(board).filter(r=>keyOf(r.n)===keyOf(name)).map(r=>r.m));
  const rec=m>old;store.set(pk,Math.max(m,old));$('end').classList.remove('hide');$('help').classList.add('hide');$('res').textContent=m.toFixed(1)+' m';
- $('resTxt').textContent=rec?'🏆 NOWY REKORD ŻYCIOWY!':'Twój rekord: '+old.toFixed(1)+' m';$('go').textContent='JESZCZE RAZ!';$('menu').classList.remove('hide');$('rst').classList.add('hide');if(rec){confetti();shout([2],true)}await save(name,m)}
+ $('resTxt').textContent=rec?'🏆 NOWY REKORD ŻYCIOWY!':'Twój rekord: '+old.toFixed(1)+' m';$('go').textContent='JESZCZE RAZ!';$('menu').classList.remove('hide');$('rst').classList.add('hide');if(rec){react('kozak',4500);confetti();shout([2],true)}await save(name,m)}
 $('nick').value=store.get('la_nick')||'';
 $('nick').oninput=()=>{draw_rank();draw_hits()};
 $('go').onclick=()=>{const n=$('nick').value.trim();if(!n){$('nick').focus();$('nick').placeholder='Najpierw wpisz ksywkę!';return}
@@ -405,7 +413,7 @@ let last=0,acc=0;function loop(t){acc+=Math.min(.1,(t-last)/1000||0);last=t;whil
 sync();requestAnimationFrame(loop);setInterval(()=>{if(!$('menu').classList.contains('hide'))sync()},4000);
 /* auto-aktualizacja: gdy na serwerze jest nowsza wersja (version.txt), przeładuj grę w menu */
 $('menu').insertAdjacentHTML('afterend','<img id="stik" src="stik.webp" alt="">');
-const VER=19;
+const VER=20;
 async function checkVer(){if(location.protocol!=='https:'||$('menu').classList.contains('hide'))return;
  try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=parseInt(await r.text(),10);
   if(v>VER&&new URLSearchParams(location.search).get('v')!==String(v))location.replace(location.pathname+'?v='+v)}catch(e){}}
