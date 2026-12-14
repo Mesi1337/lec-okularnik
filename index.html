@@ -347,9 +347,9 @@ function drawDancers(){if($('menu').classList.contains('hide'))return;const h=im
   g.save();g.translate(0,142);g.rotate(sw*.16);oval(0,0,39*(1+.1*(1-hop)),43*(1-.08*(1-hop)),'#9aa0a8');oval(sw*8,16,3,3,'#221a33');g.fillStyle='#d4213d';g.fillRect(-32,29,64,8);g.restore();
   g.save();g.translate(sw*6,78+(1-hop)*5);g.rotate(-sw*.28);g.drawImage(h,-32,-44,64,64*h.height/h.width);g.restore()})}
 let last=0,acc=0;function loop(t){acc+=Math.min(.1,(t-last)/1000||0);last=t;while(acc>1/120){step(1/120);acc-=1/120}draw();drawDancers();requestAnimationFrame(loop)}
-sync();requestAnimationFrame(loop);setInterval(()=>{if(!$('menu').classList.contains('hide'))sync()},15000);
+sync();requestAnimationFrame(loop);setInterval(()=>{if(!$('menu').classList.contains('hide'))sync()},4000);
 /* auto-aktualizacja: gdy na serwerze jest nowsza wersja (version.txt), przeładuj grę w menu */
-const VER=15;
+const VER=16;
 async function checkVer(){if(location.protocol!=='https:'||$('menu').classList.contains('hide'))return;
  try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=parseInt(await r.text(),10);
   if(v>VER&&new URLSearchParams(location.search).get('v')!==String(v))location.replace(location.pathname+'?v='+v)}catch(e){}}
