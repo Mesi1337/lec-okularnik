@@ -310,19 +310,21 @@ function text(t,px,py,size,col,al){x.font='900 '+size+'px system-ui,sans-serif';
 function limb(pts,w,col){x.lineCap='round';x.lineJoin='round';for(const [lw,c] of [[w+6,INK],[w,col]]){x.lineWidth=lw;x.strokeStyle=c;x.beginPath();x.moveTo(...pts[0]);for(const p of pts.slice(1))x.lineTo(...p);x.stroke()}}
 /* bijący: jednostka = 1 m */
 const heroH=()=>Math.max(96*Math.max(.68,Math.min(1,G.ppm/13)),3*G.ppm);
-function drawBatter(){const u=G.ppm,px=SX(-1.2),gy=SY(0);if(px<-200)return;x.save();x.translate(px,gy);x.scale(u/40,u/40);
- const shirt='#9aa0a8';
- const s=G.swing?Math.min(1,G.swing/.11):0,br=Math.sin(G.t*3)*1.5;
- limb([[-16,-50],[-22,-6]],22,'#2b2b34');limb([[16,-50],[24,-6]],22,'#2b2b34');
- ell(-24,-6,17,8,'#c0392b');ell(30,-6,17,8,'#c0392b');
- ell(0,-82,44,46,shirt);
- rect(-30,-54,60,9,'#d4213d',4);
- // kij
- const a=-2.25+s*2.5,sh=[6,-104],hand=[sh[0]+Math.cos(a*.55+.35)*34,sh[1]+Math.sin(a*.55+.35)*34+8];hand[0]-=34*(1-s);
- const tip=[hand[0]+Math.cos(a)*72,hand[1]+Math.sin(a)*72];
- x.lineCap='round';for(const [lw,c,f] of [[13,INK,0],[7,'#d99a4e',0],[21,INK,.45],[15,'#e8ae62',.45]]){x.lineWidth=lw;x.strokeStyle=c;x.beginPath();x.moveTo(hand[0]+(tip[0]-hand[0])*f,hand[1]+(tip[1]-hand[1])*f);x.lineTo(...tip);x.stroke()}
- const hx=2;const h=im.headB;if(h.complete)x.drawImage(h,hx-40,-196+br,84,84*h.height/h.width);
- limb([[-20,-108],[0,-86],hand],14,'#e8b48c');limb([sh.map((v,i)=>v+(i?0:14)),[30,-90],hand],14,'#e8b48c');ell(hand[0],hand[1],9,9,'#e8b48c');
+/* Brodacz ze zdjęcia: tułów + osobne ręce, żeby mógł machać kijem. h = wysokość postaci, stopy w (0,0) */
+var BR={body:new Image(),arm:new Image()};BR.body.src='br_body.webp';BR.arm.src='br_arm.webp';
+const brOk=()=>BR.body.complete&&BR.body.naturalWidth&&BR.arm.complete&&BR.arm.naturalWidth;
+function brBody(g,h){const k=h/1407;g.drawImage(BR.body,-338*k,-h,676*k,h)}
+function brPt(h,ox,oy){const k=h/1407;return[(ox-338)*k,-h+oy*k]} /* punkt na zdjęciu (po odbiciu) */
+function brArm(g,h,sh,hand,flip){const k=h/1407,dx=hand[0]-sh[0],dy=hand[1]-sh[1],d=Math.hypot(dx,dy),bx=flip?-47:47;
+ g.save();g.translate(...sh);g.rotate(Math.atan2(dy,dx)-Math.atan2(370,bx));g.scale((flip?-1:1)*k*1.05,Math.max(k*.7,Math.min(k*1.45,d/373)));g.drawImage(BR.arm,-39,-25,151,445);g.restore()}
+function drawBatter(){const u=G.ppm,px=SX(-1.2),gy=SY(0);if(px<-200||!brOk())return;x.save();x.translate(px,gy);x.scale(u/40,u/40);
+ const s=G.swing?Math.min(1,G.swing/.11):0,br=Math.sin(G.t*3),H0=212;
+ ell(0,-2,58,8,'rgba(0,0,0,.25)',0);
+ x.rotate(s*.07);x.scale(1-br*.004,1+br*.007);
+ const a=-2.25+s*2.5,hand=[6+Math.cos(a*.55+.35)*36-30*(1-s),-104+Math.sin(a*.55+.35)*36+6],tip=[hand[0]+Math.cos(a)*84,hand[1]+Math.sin(a)*84];
+ brBody(x,H0);
+ x.lineCap='round';for(const [lw,c,f] of [[13,INK,0],[7,'#b9793a',0],[22,INK,.45],[16,'#d99a4e',.45],[5,'#f3c98a',.55]]){x.lineWidth=lw;x.strokeStyle=c;x.beginPath();x.moveTo(hand[0]+(tip[0]-hand[0])*f,hand[1]+(tip[1]-hand[1])*f);x.lineTo(...tip);x.stroke()}
+ brArm(x,H0,brPt(H0,55,625),hand,false);brArm(x,H0,brPt(H0,630,600),[hand[0]+Math.cos(a)*9,hand[1]+Math.sin(a)*9],true);
  x.restore()}
 function drawStuck(){const h=heroH(),u=h/100,t=G.t,px=SX(G.bx),gy=SY(0),k=Math.sin(t*14)*9;
  x.save();x.beginPath();x.rect(0,0,W,gy+4);x.clip();x.translate(px,gy);x.rotate(Math.sin(t*9)*.07);x.scale(u,u);
@@ -348,9 +350,9 @@ function drawFlyer(){if(G.stuck){drawStuck();return}const h=heroH(),u=h/100,t=G.
 function boom(){if(!(G.boom>0))return;const px=W*.5,py=H*.36,k=1-G.boom/.7;x.save();x.globalAlpha=Math.min(1,G.boom*3);x.translate(px,py);x.rotate(-.15);x.scale(.6+Math.min(1,k*4)*.6,.6+Math.min(1,k*4)*.6);
  x.beginPath();for(let i=0;i<24;i++){const a=i/24*Math.PI*2,R=i%2?62:105;x.lineTo(Math.cos(a)*R,Math.sin(a)*R*.7)}x.closePath();x.fillStyle='#ffd400';x.fill();x.lineWidth=5;x.strokeStyle=INK;x.stroke();text('BUM!',0,14,44,'#d4213d');x.restore()}
 /* Brodacz świętuje w okienku po dobrym trafieniu */
-function cheer(){if(!(G.cheer>0))return;const h=im.headB;if(!h.complete)return;const a=Math.min(1,G.cheer*3,(2.2-G.cheer)*5),px=-90+a*140,py=H-92-Math.abs(Math.sin(G.t*9))*16;
- x.save();x.translate(px,py);limb([[-24,22],[-44,-22]],11,'#e8b48c');limb([[24,22],[44,-22]],11,'#e8b48c');ell(0,48,32,30,'#9aa0a8');x.rotate(Math.sin(G.t*9)*.12);x.drawImage(h,-34,-46,68,68*h.height/h.width);x.restore();
- text('DAWAJ!',px+4,py-58,18,'#ffd93d')}
+function cheer(){if(!(G.cheer>0)||!brOk())return;const a=Math.min(1,G.cheer*3,(2.2-G.cheer)*5),px=-90+a*145,py=H-30-Math.abs(Math.sin(G.t*9))*16,h=150,w=Math.sin(G.t*9);
+ x.save();x.translate(px,py);x.rotate(w*.08);brBody(x,h);brArm(x,h,brPt(h,55,625),[-48,-h-4+w*8],false);brArm(x,h,brPt(h,630,600),[48,-h-4-w*8],true);x.restore();
+ text('DAWAJ!',px+4,py-h-18,18,'#ffd93d')}
 /* efekty prędkości (tylko wygląd) */
 const hot=document.createElement('canvas');let trail=[];
 function heat(){return G.st==='fly'?Math.max(0,Math.min(1,(Math.hypot(G.vx,G.vy)-36)/20)):0}
@@ -465,28 +467,25 @@ addEventListener('keyup',e=>{if(e.code==='Space')release()});
 function aim(){if(!G.hold||G.st!=='fall')return;const a=G.ang*Math.PI/180,px=SX(1.3),py=SY(SWEET),L=130,ex=px+Math.cos(a)*L,ey=py-Math.sin(a)*L;
  limb([[px,py],[ex,ey]],7,'#d4213d');limb([[ex-Math.cos(a-.5)*22,ey+Math.sin(a-.5)*22],[ex,ey],[ex-Math.cos(a+.5)*22,ey+Math.sin(a+.5)*22]],7,'#d4213d');text(Math.round(G.ang)+'°',ex+10,ey-14,28,'#fff')}
 /* Brodacz tańczy w menu w rytm polki (1 takt = 2 kroki po 0,17 s) */
-function drawDancers(){if($('menu').classList.contains('hide'))return;const h=im.headB;if(!h.complete)return;
+function drawDancers(){if($('menu').classList.contains('hide'))return;if(!brOk())return;
  const t=ac&&ac.state==='running'&&!muted?ac.currentTime-(mnext-mstep*.17):performance.now()/1000,beat=t/.34,ph=beat%1,side=Math.floor(beat)%2?1:-1,move=Math.floor(beat/8)%3;
  document.querySelectorAll('.dancer').forEach((cv2,n)=>{const g=cv2.getContext('2d'),m=n?-1:1,hop=Math.sin(ph*Math.PI),sw=side*m*hop;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,120,260);g.lineCap=g.lineJoin='round';
   const line=(p,w,c)=>{for(const [lw,col] of [[w+6,'#221a33'],[w,c]]){g.lineWidth=lw;g.strokeStyle=col;g.beginPath();g.moveTo(...p[0]);p.slice(1).forEach(q=>g.lineTo(...q));g.stroke()}};
   const oval=(px,py,rx,ry,c)=>{g.beginPath();g.ellipse(px,py,rx,ry,0,0,7);g.fillStyle=c;g.fill();g.lineWidth=3;g.strokeStyle='#221a33';g.stroke()};
-  g.translate(60+sw*9,-hop*(move===2?34:16));
-  const kl=side*m>0?hop*26:0,kr=side*m<0?hop*26:0,hy=175;
-  line([[-16,hy],[-24-kl*.5,210-kl*.4],[-22-kl,248-kl]],17,'#2b2b34');line([[16,hy],[24+kr*.5,210-kr*.4],[22+kr,248-kr]],17,'#2b2b34');
-  oval(-25-kl,249-kl,14,7,'#c0392b');oval(25+kr,249-kr,14,7,'#c0392b');
-  const arm=(d)=>{const up=move===0?d*side>0:move===1?true:false,wob=Math.sin(beat*Math.PI*2)*10;
-   line(move===2?[[d*30,115],[d*48,130-hop*40],[d*30,100-hop*55]]:up?[[d*30,115],[d*48,92],[d*40+wob,52]]:[[d*30,115],[d*50,140],[d*30,165+wob*.5]],12,'#e8b48c')};
-  arm(-1);arm(1);
-  g.save();g.translate(0,142);g.rotate(sw*.16);oval(0,0,39*(1+.1*(1-hop)),43*(1-.08*(1-hop)),'#9aa0a8');oval(sw*8,16,3,3,'#221a33');g.fillStyle='#d4213d';g.fillRect(-32,29,64,8);g.restore();
-  g.save();g.translate(sw*6,78+(1-hop)*5);g.rotate(-sw*.28);g.drawImage(h,-32,-44,64,64*h.height/h.width);g.restore()})}
+  if(!brOk())return;const h=196;
+  g.translate(60+sw*8,252-hop*(move===2?30:14));g.rotate(sw*.13);g.scale(1+.07*(1-hop),1-.06*(1-hop));
+  brBody(g,h);
+  const arm=(d)=>{const up=move===0?d*side>0:move===1,wob=Math.sin(beat*Math.PI*2)*9,sh=d<0?brPt(h,55,625):brPt(h,630,600);
+   brArm(g,h,sh,move===2?[d*24,-96-hop*46]:up?[d*44+wob,-178]:[d*46,-62+wob*.6],d>0)};
+  arm(-1);arm(1)})}
 let last=0,acc=0;function loop(t){acc+=Math.min(.1,(t-last)/1000||0);last=t;while(acc>1/120){step(1/120);acc-=1/120}draw();drawDancers();requestAnimationFrame(loop)}
 sync();requestAnimationFrame(loop);setInterval(()=>{if(!$('menu').classList.contains('hide'))sync()},4000);
 /* auto-aktualizacja: gdy na serwerze jest nowsza wersja (version.txt), przeładuj grę w menu */
 $('menu').insertAdjacentHTML('afterend','<img id="stik" src="stik.webp" alt="">');
 for(const k in ITEMS){const c=document.createElement('canvas');c.width=c.height=160;const main=x;x=c.getContext('2d');x.setTransform(2,0,0,2,80,80);try{itemArt(k)}finally{x=main}ICON[k]=c}
 buildSprites();
-const VER=25;
+const VER=26;
 async function checkVer(){if(location.protocol!=='https:'||$('menu').classList.contains('hide'))return;
  try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=parseInt(await r.text(),10);
   if(v>VER&&new URLSearchParams(location.search).get('v')!==String(v))location.replace(location.pathname+'?v='+v)}catch(e){}}
