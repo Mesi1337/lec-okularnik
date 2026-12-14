@@ -31,13 +31,13 @@ tr.me{background:#fff0a8}
 <div id="menu"><div id="card">
 <h1>LEĆ, OKULARNIK!</h1>
 <div id="end" class="hide"><div id="res"></div><div id="resTxt" class="sub"></div></div>
-<div class="sub" id="help">Dotknij: Okularnik skacze. Dotknij drugi raz: Brodacz wali kijem, gdy cel jest w żółtym kółku.<br>W locie masz 1 odbicie. Chmurki dają kopa i kolejne odbicie.</div>
+<div class="sub" id="help">Dotknij: Okularnik skacze. Dotknij drugi raz: Brodacz wali kijem, gdy cel jest w żółtym kółku.<br>W locie masz 1 odbicie. Chmury dają kopa i odbicie. <b style="color:#1c8a2c">Zielone od 500 m</b>, <b style="color:#7a2bc4">fioletowe od 1000 m</b>, <b style="color:#b57600">złote od 1500 m</b> walą mocniej.</div>
 <div class="row"><div class="pick"><img id="p0" alt="">Brodacz bije</div><div class="pick"><img id="p1" alt="">Okularnik lata</div></div>
 <input id="nick" maxlength="14" placeholder="Twoja ksywka" autocomplete="off">
 <button id="go">GRAMY!</button>
 <table><tbody id="rank"></tbody></table>
 <div class="small" id="mode"></div>
-<div class="small">Bocian: fot. Charles J. Sharp, CC BY-SA 4.0, tło usunięte</div>
+<div class="small">Bocian: fot. Charles J. Sharp, CC BY-SA 4.0, tło usunięte. Chmura: fot. Paolo Neo, domena publiczna</div>
 </div></div>
 <script>
 /* RANKING WSPÓLNY: wklej tu adres bazy Firebase Realtime Database (patrz README),
@@ -77,6 +77,27 @@ let stork=null;(()=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>
  for(let k=0;k<p.length;k+=4){const blue=p[k+2]-p[k];if(blue>14&&p[k+2]>90)p[k+3]=blue>28?0:Math.round(255*(28-blue)/14)}g.putImageData(d,0,0);stork=c}catch(e){}};
  i.src='https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/White_stork_%28Ciconia_ciconia%29_in_flight_with_transmitter.jpg/500px-White_stork_%28Ciconia_ciconia%29_in_flight_with_transmitter.jpg'})();
 
+/* prawdziwa chmura: fot. Paolo Neo, domena publiczna (Wikimedia Commons) */
+const TIER=[{},
+ {name:'RZADKA',col:'#35d04a',from:500,chance:.30,vx:14,vy:18,add:1},
+ {name:'EPICKA',col:'#a64bf4',from:1000,chance:.18,vx:19,vy:22,add:2},
+ {name:'LEGENDARNA',col:'#ffb300',from:1500,chance:.10,vx:26,vy:28,add:3}];
+let cloudPics=null;(()=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{try{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.drawImage(i,0,0);const d=g.getImageData(0,0,c.width,c.height),p=d.data,cl=v=>Math.max(0,Math.min(1,v));
+ let x0=c.width,x1=0,y0=c.height,y1=0;
+ for(let k=0,n=0;k<p.length;k+=4,n++){const px=n%c.width,py=n/c.width|0,ex=(px/c.width-.5)*2,ey=(py/c.height-.5)*2,a=cl((62-(p[k+2]-p[k]))/34)*cl((p[k]-70)/50)*cl((1.15-Math.hypot(ex,ey))*5);
+  p[k+3]=Math.round(a*255);const l=Math.min(255,(p[k]+p[k+1]+p[k+2])/3*1.22+18);p[k]=p[k+1]=l;p[k+2]=Math.min(255,l+5);
+  if(a>.35){x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}}
+ g.putImageData(d,0,0);if(x1<=x0||y1<=y0)return;
+ cloudPics=TIER.map(t=>{const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;const q=o.getContext('2d');q.drawImage(c,-x0,-y0);
+  if(t.col){q.globalCompositeOperation='source-atop';q.globalAlpha=.62;q.fillStyle=t.col;q.fillRect(0,0,o.width,o.height)}return o})}catch(e){}};
+ i.src='https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Single_cloud_on_sky.jpg/500px-Single_cloud_on_sky.jpg'})();
+function powerCloud(c,px,py,rad){const t=TIER[c.tier||0];x.globalAlpha=c.used?.25:1;
+ if(t.col&&!c.used){const gl=x.createRadialGradient(px,py,0,px,py,rad*(1.8+Math.sin(G.t*6)*.15));gl.addColorStop(0,t.col+'cc');gl.addColorStop(1,t.col+'00');x.fillStyle=gl;x.beginPath();x.arc(px,py,rad*2,0,7);x.fill()}
+ if(cloudPics){const im=cloudPics[c.tier||0],w=rad*2.8,h=w*im.height/im.width;x.drawImage(im,px-w/2,py-h/2,w,h)}else cloud(px,py,rad,c.used?.25:1);
+ x.globalAlpha=1;if(c.used)return;
+ if(t.col){text(t.name,px,py-rad*1.15,Math.max(11,rad*.42),t.col);for(let i=0;i<5;i++){const a=G.t*2+i*1.26;text('✦',px+Math.cos(a)*rad*1.4,py+Math.sin(a)*rad*.8,rad*.35,'#fff')}}
+ else text('⚡',px,py+rad*.25,rad*.55,'#ffd400')}
+
 /* ---------- dźwięk ---------- */
 let ac;function tone(f,d,type,v,to){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d)}
 
@@ -106,7 +127,7 @@ function reset(){G={boom:0,cheer:0,squash:0,st:'menu',t:0,bx:1.3,by:9,vx:0,vy:0,
 reset();
 function say(m,t){G.msg=m;G.msgT=t||1.4}
 function burst(px,py,col,n){for(let i=0;i<n;i++)G.parts.push({x:px,y:py,vx:(Math.random()-.5)*18,vy:(Math.random()-.3)*16,l:.7+Math.random()*.4,c:col})}
-function genClouds(){while(G.nextC<G.bx+140){const hi=Math.random()<.25;G.clouds.push({x:G.nextC,y:hi?30+Math.random()*30:6+Math.random()*22,used:false,w:Math.random()});G.nextC+=40+Math.random()*45+G.nextC*.07}
+function genClouds(){while(G.nextC<G.bx+140){const hi=Math.random()<.25;let tier=0;for(let i=TIER.length-1;i>0;i--)if(G.nextC>=TIER[i].from&&Math.random()<TIER[i].chance){tier=i;break}G.clouds.push({x:G.nextC,y:hi?30+Math.random()*30:6+Math.random()*22,used:false,tier});G.nextC+=40+Math.random()*45+G.nextC*.07}
  G.clouds=G.clouds.filter(c=>c.x>G.bx-60)}
 function tap(){
  if(G.st==='ready'){G.st='fall';G.vy=0;say('TERAZ CELUJ…',.7);tone(500,.2,'sine',.1,250)}
@@ -115,7 +136,7 @@ function tap(){
    G.vx=Math.cos(ang)*v;G.vy=Math.sin(ang)*v;G.spin=4+q*6;G.st='fly';G.boost=1;if(perf)G.boom=.7;if(q>.5)G.cheer=2.2;G.shake=perf?.45:.2;burst(G.bx,G.by,perf?'#ffd400':'#fff',perf?40:14);
    say(perf?'IDEALNIE! JAK Z PROCY!':q>.6?'NIEŹLE, SZWAGIER!':q>.3?'MOŻE BYĆ…':'LEDWO, LEDWO!');tone(perf?900:600,.3,'square',.18,100)}
   else say(d>0?'ZA WCZEŚNIE!':'ZA PÓŹNO!',1)}
- else if(G.st==='fly'&&G.boost>0&&G.by>.3){G.boost--;G.vy=Math.max(G.vy*.25,0)+15;G.vx=Math.min(G.vx+6,62);G.spin+=4;burst(G.bx,G.by-1,'#ffe9a8',16);say('HOP!',.6);tone(300,.25,'triangle',.2,900)}
+ else if(G.st==='fly'&&G.boost>0&&G.by>.3){G.boost--;G.vy=Math.max(G.vy*.25,0)+15;G.vx=Math.min(G.vx+6,Math.max(62,G.vx));G.spin+=4;burst(G.bx,G.by-1,'#ffe9a8',16);say('HOP!',.6);tone(300,.25,'triangle',.2,900)}
 }
 function step(dt){G.t+=dt;G.boom-=dt;G.cheer-=dt;G.squash=Math.max(0,(G.squash||0)-dt);G.msgT-=dt;G.shake=Math.max(0,G.shake-dt);
  if(G.swing)G.swing+=dt;
@@ -123,7 +144,9 @@ function step(dt){G.t+=dt;G.boom-=dt;G.cheer-=dt;G.squash=Math.max(0,(G.squash||
  if(G.st==='fall'){G.vy-=10*dt;G.by+=G.vy*dt;if(G.by<=.9){G.by=.9;G.st='miss';G.wait=1.1;if(!G.swing)say('GAPA! NIE TRAFIŁEŚ');burst(G.bx,.2,'#c9a36a',14);tone(90,.3,'sawtooth',.2,40)}}
  else if(G.st==='miss'){G.wait-=dt;if(G.wait<=0){const n=G;reset();G.st='ready';G.msg='Jeszcze raz!';G.msgT=1}}
  else if(G.st==='fly'){G.vy-=14*dt;G.vx*=1-.05*dt;G.bx+=G.vx*dt;G.by+=G.vy*dt;G.rot+=G.spin*dt;G.dist=Math.max(0,G.bx-1.3);genClouds();
-  for(const c of G.clouds)if(!c.used&&Math.abs(G.bx-c.x)<4.6&&Math.abs(G.by-c.y)<3.4){c.used=true;G.vx=Math.min(G.vx+Math.max(2,9-G.dist/100),56);G.vy=Math.max(G.vy,0)+Math.max(7,12-G.dist/250);G.boost=Math.min(G.boost+1,2);G.spin+=3;burst(c.x,c.y,'#fff',22);say('CHMURKA! +ODBICIE',.9);tone(600,.25,'sine',.2,1300)}
+  for(const c of G.clouds)if(!c.used&&Math.abs(G.bx-c.x)<4.6&&Math.abs(G.by-c.y)<3.4){c.used=true;const T=TIER[c.tier];
+   if(c.tier){G.vx=Math.min(G.vx+T.vx,72);G.vy=Math.max(G.vy,0)+T.vy;G.boost=Math.min(G.boost+T.add,3);G.spin+=6;G.shake=.2+c.tier*.12;burst(c.x,c.y,T.col,20+c.tier*16);say(T.name+' CHMURA!',1.4);[0,4,7,12].slice(0,c.tier+1).forEach((n,k)=>setTimeout(()=>tone(520*Math.pow(2,n/12),.25,'square',.16),k*80))}
+   else{G.vx=Math.min(G.vx+Math.max(2,9-G.dist/100),Math.max(56,G.vx));G.vy=Math.max(G.vy,0)+Math.max(7,12-G.dist/250);G.boost=Math.max(G.boost,Math.min(G.boost+1,2));G.spin+=3;burst(c.x,c.y,'#fff',22);say('CHMURKA! +ODBICIE',.9);tone(600,.25,'sine',.2,1300)}}
   if(G.by<=.9){G.by=.9;if(G.vy<-5){G.squash=.18;burst(G.bx,.2,'#c9a36a',12);G.vy*=-.55;G.vx*=.74;G.spin*=.7;G.shake=.12;tone(120,.15,'square',.15,60);if(Math.random()<.35)say(['AŁA!','O KURKA!','MATKO BOSKA!','ALE URWAŁ!'][Math.random()*4|0],.7)}
     else{G.vy=0;G.vx-=14*dt;G.spin=G.vx*.6}
     if(G.vx<1){G.st='done';G.wait=1;G.vx=0;say(G.dist.toFixed(1)+' m!',2)}}}
@@ -203,7 +226,7 @@ function ground(){const gy=SY(0);if(gy>H+80)return;x.fillStyle='#5a9e3f';x.fillR
  for(const [m,n] of PLACES){const px=SX(m+(m?1.3:-6));if(px<-150||px>W+150)continue;x.font='900 14px system-ui';const w=x.measureText(n).width+18;limb([[px,gy],[px,gy-60]],4,'#999');rect(px-w/2,gy-86,w,26,'#1f7a44',4);x.fillStyle='#fff';x.textAlign='center';x.fillText(n,px,gy-68)}}
 function draw(){x.setTransform(S,0,0,S,0,0);if(G.shake>0)x.translate((Math.random()-.5)*14*G.shake*3,(Math.random()-.5)*14*G.shake*3);
  background();ground();
- for(const c of G.clouds){const px=SX(c.x),py=SY(c.y),r=3.6*G.ppm;if(px<-r*2||px>W+r*2)continue;cloud(px,py,r,c.used?.25:1);if(!c.used)text('⚡',px,py+r*.2,r*.6,'#ffd400')}
+ for(const c of G.clouds){const px=SX(c.x),py=SY(c.y),r=3.6*G.ppm;if(px<-r*2||px>W+r*2)continue;powerCloud(c,px,py,r)}
  const early=G.st==='menu'&&!G.dist||G.st==='ready'||G.st==='fall'||G.st==='miss';
  if(early){const tx=SX(3.1),gy=SY(0),ty=SY(8.2);rect(tx-6,ty,12,gy-ty,'#a86f35');rect(SX(.6),ty,tx-SX(.6)+22,12,'#c98b4a',4);
   if(G.st==='fall'||G.st==='ready'){const r=1.1*G.ppm;x.setLineDash([8,6]);x.lineWidth=4;x.strokeStyle=Math.abs(G.by-SWEET)<WIN*.15&&G.st==='fall'?'#fff':'#ffd400';x.beginPath();x.arc(SX(1.3),SY(SWEET),r,0,7);x.stroke();x.setLineDash([])}}
