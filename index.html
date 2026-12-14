@@ -31,11 +31,12 @@ tr.me{background:#fff0a8}
 <div id="menu"><div id="card">
 <h1>LEĆ, OKULARNIK!</h1>
 <div id="end" class="hide"><div id="res"></div><div id="resTxt" class="sub"></div></div>
-<div class="sub" id="help">Dotknij: Okularnik skacze. Dotknij drugi raz: Brodacz wali kijem, gdy cel jest w żółtym kółku.<br>W locie masz 1 odbicie. Chmury dają kopa i odbicie. <b style="color:#1c8a2c">Zielone od 500 m</b>, <b style="color:#7a2bc4">fioletowe od 1000 m</b>, <b style="color:#b57600">złote od 1500 m</b> walą mocniej.</div>
+<div class="sub" id="help">Przytrzymaj palec: Okularnik skacze. Przesuń w górę lub w dół, żeby ustawić kąt. Puść, gdy jest w żółtym kółku.<br>W locie dotknij, żeby się odbić. Chmury dają kopa i odbicie. <b style="color:#1c8a2c">Zielone od 500 m</b>, <b style="color:#7a2bc4">fioletowe od 1000 m</b>, <b style="color:#b57600">złote od 1500 m</b> walą mocniej.</div>
 <div class="row"><div class="pick"><img id="p0" alt="">Brodacz bije</div><div class="pick"><img id="p1" alt="">Okularnik lata</div></div>
 <input id="nick" maxlength="14" placeholder="Twoja ksywka" autocomplete="off">
 <button id="go">GRAMY!</button>
-<table><tbody id="rank"></tbody></table>
+<div style="font-weight:900;margin-top:12px">TOP 10</div>
+<table style="margin-top:2px"><tbody id="rank"></tbody></table>
 <div class="small" id="mode"></div>
 <div class="small">Bocian: fot. Charles J. Sharp, CC BY-SA 4.0, tło usunięte. Chmura: fot. Paolo Neo, domena publiczna</div>
 </div></div>
@@ -53,23 +54,23 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 let board={},db=null,backend='local';
 try{board=JSON.parse(store.get('la_board'))||{}}catch(e){}
 const keyOf=n=>n.trim().toLowerCase().replace(/[.#$\[\]\/\s]+/g,'_').replace(/^_+|_+$/g,'')||'gracz';
-function merge(o){for(const k in o||{}){const r=o[k];if(r&&typeof r.m==='number'&&(!board[k]||r.m>board[k].m))board[k]={n:String(r.n).slice(0,14),m:r.m}}store.set('la_board',JSON.stringify(board));draw_rank()}
+function merge(o){for(const k in o||{}){const r=o[k];if(r&&typeof r.m==='number')board[k]={n:String(r.n).slice(0,14),m:r.m}}
+ board=Object.fromEntries(top10());store.set('la_board',JSON.stringify(board));draw_rank()}
+function top10(){return Object.entries(board).sort((a,b)=>b[1].m-a[1].m).slice(0,10)}
 function draw_rank(){const t=$('rank');t.textContent='';const me=keyOf($('nick').value);
- Object.entries(board).sort((a,b)=>b[1].m-a[1].m).slice(0,10).forEach(([k,r],i)=>{const tr=t.insertRow();if(k===me)tr.className='me';
+ top10().forEach(([k,r],i)=>{const tr=t.insertRow();if(keyOf(r.n)===me)tr.className='me';
   tr.insertCell().textContent=['🥇','🥈','🥉'][i]||(i+1)+'.';tr.insertCell().textContent=r.n;tr.insertCell().textContent=r.m.toFixed(1)+' m'});
  $('mode').textContent=backend==='local'?'Ranking tylko na tym telefonie':'Ranking wspólny · online'}
 async function sync(){
  try{if(db){const s=await db.collection('scores').get();const o={};s.docs.forEach(d=>o[d.id]=d.data());merge(o)}
  else if(RANKING_URL){const r=await fetch(RANKING_URL+'/scores.json');if(r.ok){backend='firebase';merge(await r.json())}}}catch(e){}
  draw_rank()}
-async function save(name,m){const k=keyOf(name);const rec={n:name,m};
- const better=!board[k]||m>board[k].m;if(better)merge({[k]:rec});
- await sync();
- const best=board[k];if(!best)return better;
- try{if(db){const ref=db.doc('scores/'+k),s=await ref.get();if(!s.exists||s.data().m<best.m)await ref.set({n:best.n,m:best.m})}
- else if(RANKING_URL&&backend==='firebase'){await fetch(RANKING_URL+'/scores/'+encodeURIComponent(k)+'.json',{method:'PUT',body:JSON.stringify(best)})}}
- catch(e){$('mode').textContent='Nie udało się wysłać wyniku do wspólnego rankingu'}
- return better}
+async function save(name,m){await sync();
+ const t=top10();if(m<=0||(t.length>=10&&m<=t[9][1].m))return;
+ const id=(keyOf(name)+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),rec={n:name,m};merge({[id]:rec});
+ try{if(db)await db.doc('scores/'+id).set(rec);
+ else if(RANKING_URL){const r=await fetch(RANKING_URL+'/scores/'+encodeURIComponent(id)+'.json',{method:'PUT',body:JSON.stringify(rec)});if(!r.ok)throw 0}}
+ catch(e){$('mode').textContent='Nie udało się wysłać wyniku do wspólnego rankingu'}}
 (async()=>{if(window.claude&&window.claude.use){const d=await window.claude.use('db');if(d){db=d;backend='claude';sync()}}})();
 
 /* prawdziwy bocian: fot. Charles J. Sharp, CC BY-SA 4.0 (Wikimedia Commons); niebo wycinane w przeglądarce */
@@ -123,16 +124,19 @@ function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHe
 addEventListener('resize',resize);resize();
 const SWEET=2.4,WIN=1.6;
 let G;
-function reset(){G={boom:0,cheer:0,squash:0,st:'menu',t:0,bx:1.3,by:9,vx:0,vy:0,rot:0,spin:0,boost:1,swing:0,clouds:[],nextC:35,parts:[],msg:'',msgT:0,ppm:32,cx:-4,cy:0,dist:0,shake:0,wait:0}}
+function reset(){G={ang:45,hold:false,boom:0,cheer:0,squash:0,st:'menu',t:0,bx:1.3,by:9,vx:0,vy:0,rot:0,spin:0,boost:1,swing:0,clouds:[],nextC:35,parts:[],msg:'',msgT:0,ppm:32,cx:-4,cy:0,dist:0,shake:0,wait:0}}
 reset();
 function say(m,t){G.msg=m;G.msgT=t||1.4}
 function burst(px,py,col,n){for(let i=0;i<n;i++)G.parts.push({x:px,y:py,vx:(Math.random()-.5)*18,vy:(Math.random()-.3)*16,l:.7+Math.random()*.4,c:col})}
 function genClouds(){while(G.nextC<G.bx+140){const hi=Math.random()<.25;let tier=0;for(let i=TIER.length-1;i>0;i--)if(G.nextC>=TIER[i].from&&Math.random()<TIER[i].chance){tier=i;break}G.clouds.push({x:G.nextC,y:hi?30+Math.random()*30:6+Math.random()*22,used:false,tier});G.nextC+=40+Math.random()*45+G.nextC*.07}
  G.clouds=G.clouds.filter(c=>c.x>G.bx-60)}
+function press(){
+ if(G.st==='ready'){G.st='fall';G.vy=0;G.ang=45;G.hold=true;tone(500,.2,'sine',.1,250)}
+ else tap()}
+function release(){if(!G.hold)return;G.hold=false;if(G.st==='fall')tap()}
 function tap(){
- if(G.st==='ready'){G.st='fall';G.vy=0;say('TERAZ CELUJ…',.7);tone(500,.2,'sine',.1,250)}
- else if(G.st==='fall'){if(G.swing)return;G.swing=.0001;const d=(G.by-SWEET)/WIN;tone(180,.12,'sawtooth',.08,80);
-  if(Math.abs(d)<=1){const q=1-Math.abs(d),ang=(42+d*22)*Math.PI/180,perf=q>.85,v=22+26*q+(perf?8:0);
+ if(G.st==='fall'){if(G.swing)return;G.swing=.0001;const d=(G.by-SWEET)/WIN;tone(180,.12,'sawtooth',.08,80);
+  if(Math.abs(d)<=1){const q=1-Math.abs(d),ang=G.ang*Math.PI/180,perf=q>.85,v=22+26*q+(perf?8:0);
    G.vx=Math.cos(ang)*v;G.vy=Math.sin(ang)*v;G.spin=4+q*6;G.st='fly';G.boost=1;if(perf)G.boom=.7;if(q>.5)G.cheer=2.2;G.shake=perf?.45:.2;burst(G.bx,G.by,perf?'#ffd400':'#fff',perf?40:14);
    say(perf?'IDEALNIE! JAK Z PROCY!':q>.6?'NIEŹLE, SZWAGIER!':q>.3?'MOŻE BYĆ…':'LEDWO, LEDWO!');tone(perf?900:600,.3,'square',.18,100)}
   else say(d>0?'ZA WCZEŚNIE!':'ZA PÓŹNO!',1)}
@@ -234,22 +238,28 @@ function draw(){x.setTransform(S,0,0,S,0,0);if(G.shake>0)x.translate((Math.rando
  for(const p of G.parts){x.globalAlpha=Math.min(1,p.l*2);ell(SX(p.x),SY(p.y),5,5,p.c,0)}x.globalAlpha=1;
  if(G.st==='fly'||G.st==='done'){text(G.dist.toFixed(1)+' m',W/2,54,36);text('wysokość '+Math.max(0,G.by-.9).toFixed(0)+' m',W/2,78,14);
   text('ODBICIA: '+(G.boost?'🥟'.repeat(G.boost):'brak'),W/2,H-28,20,'#ffd93d')}
- if(G.st==='ready')text('DOTKNIJ, ŻEBY SKOCZYĆ',W/2,H*.9,21,'#ffd93d');
- if(G.st==='fall')text('WAL W ŻÓŁTYM KÓŁKU!',W/2,H*.9,21,'#ffd93d');
+ if(G.st==='ready')text('PRZYTRZYMAJ, ŻEBY CELOWAĆ',W/2,H*.9,21,'#ffd93d');
+ if(G.st==='fall')text('PUŚĆ W ŻÓŁTYM KÓŁKU!',W/2,H*.9,21,'#ffd93d');
  if(G.msgT>0&&G.msg){const s=Math.min(30,W*1.5/Math.max(10,G.msg.length));text(G.msg,W/2,H*.2,s,'#ffd93d')}
- boom();cheer()}
+ aim();boom();cheer()}
 function confetti(){for(let i=0;i<60;i++){const e=document.createElement('i');e.className='conf';e.style.left=Math.random()*100+'vw';e.style.background=['#d4213d','#fff','#ffd400','#2f8a3e'][i%4];e.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),3600)}}
-async function finish(){const name=$('nick').value.trim()||'Gracz',m=Math.round(G.dist*10)/10,old=board[keyOf(name)];
- const rec=!old||m>old.m;$('end').classList.remove('hide');$('help').classList.add('hide');$('res').textContent=m.toFixed(1)+' m';
- $('resTxt').textContent=rec?'🏆 NOWY REKORD ŻYCIOWY!':'Twój rekord: '+old.m.toFixed(1)+' m';$('go').textContent='JESZCZE RAZ!';$('menu').classList.remove('hide');if(rec)confetti();await save(name,m)}
+async function finish(){const name=$('nick').value.trim()||'Gracz',m=Math.round(G.dist*10)/10,pk='la_pb_'+keyOf(name),old=Math.max(+store.get(pk)||0,...Object.values(board).filter(r=>keyOf(r.n)===keyOf(name)).map(r=>r.m));
+ const rec=m>old;store.set(pk,Math.max(m,old));$('end').classList.remove('hide');$('help').classList.add('hide');$('res').textContent=m.toFixed(1)+' m';
+ $('resTxt').textContent=rec?'🏆 NOWY REKORD ŻYCIOWY!':'Twój rekord: '+old.toFixed(1)+' m';$('go').textContent='JESZCZE RAZ!';$('menu').classList.remove('hide');if(rec)confetti();await save(name,m)}
 $('nick').value=store.get('la_nick')||'';
 $('nick').oninput=draw_rank;
 $('go').onclick=()=>{const n=$('nick').value.trim();if(!n){$('nick').focus();$('nick').placeholder='Najpierw wpisz ksywkę!';return}
  store.set('la_nick',n);$('nick').blur();audio();
  $('menu').classList.add('hide');reset();G.st='ready'};
-cv.addEventListener('pointerdown',e=>{e.preventDefault();tap()});
-addEventListener('keydown',e=>{if(e.code==='Space'&&$('menu').classList.contains('hide')){e.preventDefault();if(!e.repeat)tap()}});
+let pid=null,y0=0,a0=45;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!==null&&G.hold)return;pid=e.pointerId;y0=e.clientY;a0=45;try{cv.setPointerCapture(pid)}catch(_){}press()});
+cv.addEventListener('pointermove',e=>{if(G.hold&&e.pointerId===pid)G.ang=Math.max(10,Math.min(80,a0+(y0-e.clientY)*.35))});
+for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(e.pointerId===pid){pid=null;release()}});
+addEventListener('keydown',e=>{if($('menu').classList.contains('hide')){if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}if(G.hold&&e.code==='ArrowUp')G.ang=Math.min(80,G.ang+3);if(G.hold&&e.code==='ArrowDown')G.ang=Math.max(10,G.ang-3)}});
+addEventListener('keyup',e=>{if(e.code==='Space')release()});
+function aim(){if(!G.hold||G.st!=='fall')return;const a=G.ang*Math.PI/180,px=SX(1.3),py=SY(SWEET),L=130,ex=px+Math.cos(a)*L,ey=py-Math.sin(a)*L;
+ limb([[px,py],[ex,ey]],7,'#d4213d');limb([[ex-Math.cos(a-.5)*22,ey+Math.sin(a-.5)*22],[ex,ey],[ex-Math.cos(a+.5)*22,ey+Math.sin(a+.5)*22]],7,'#d4213d');text(Math.round(G.ang)+'°',ex+10,ey-14,28,'#fff')}
 let last=0,acc=0;function loop(t){acc+=Math.min(.1,(t-last)/1000||0);last=t;while(acc>1/120){step(1/120);acc-=1/120}draw();requestAnimationFrame(loop)}
 sync();requestAnimationFrame(loop);
-window.__t={get G(){return G},step,tap,draw};
+window.__t={get G(){return G},step,tap,press,release,draw};
 </script></body></html>
