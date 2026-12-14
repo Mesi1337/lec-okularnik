@@ -13,3 +13,6 @@ Wyniki trzyma Firebase Realtime Database (projekt `lec-okularnik`). Odczyt i dop
 
 ## Zdjęcie bociana
 Charles J. Sharp, CC BY-SA 4.0, Wikimedia Commons (tło usuwane w grze).
+
+## Aktualizacje
+Przy każdej zmianie podbij `VER` w `index.html` i tę samą liczbę w `version.txt`. Otwarte gry przeładują się same w menu.

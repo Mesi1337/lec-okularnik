@@ -299,5 +299,11 @@ function aim(){if(!G.hold||G.st!=='fall')return;const a=G.ang*Math.PI/180,px=SX(
  limb([[px,py],[ex,ey]],7,'#d4213d');limb([[ex-Math.cos(a-.5)*22,ey+Math.sin(a-.5)*22],[ex,ey],[ex-Math.cos(a+.5)*22,ey+Math.sin(a+.5)*22]],7,'#d4213d');text(Math.round(G.ang)+'°',ex+10,ey-14,28,'#fff')}
 let last=0,acc=0;function loop(t){acc+=Math.min(.1,(t-last)/1000||0);last=t;while(acc>1/120){step(1/120);acc-=1/120}draw();requestAnimationFrame(loop)}
 sync();requestAnimationFrame(loop);
+/* auto-aktualizacja: gdy na serwerze jest nowsza wersja (version.txt), przeładuj grę w menu */
+const VER=9;
+async function checkVer(){if(location.protocol!=='https:'||$('menu').classList.contains('hide'))return;
+ try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=parseInt(await r.text(),10);
+  if(v>VER&&new URLSearchParams(location.search).get('v')!==String(v))location.replace(location.pathname+'?v='+v)}catch(e){}}
+checkVer();setInterval(checkVer,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 window.__t={get G(){return G},step,tap,press,release,draw};
 </script></body></html>
