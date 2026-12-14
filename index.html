@@ -43,6 +43,10 @@ h1{background:linear-gradient(100deg,#d4213d 30%,#ffb300 45%,#fff3a0 50%,#ffb300
 @keyframes sweep{55%,100%{left:120%}}
 #go:active{transform:translateY(4px);box-shadow:0 1px 0 #221a33}
 .pick{box-shadow:0 3px 0 rgba(34,26,51,.25);background:linear-gradient(#f4fbff,#cfeaff)}
+#stik{position:fixed;width:170px;height:170px;pointer-events:none;z-index:20;right:-10px;bottom:0;transform:translateY(110%);animation:peek 12s ease-in-out 1.5s infinite}
+#menu.hide~#stik{display:none}
+@keyframes peek{0%{right:auto;left:-20px;transform:translateY(105%) rotate(14deg)}6%,22%{left:-14px;transform:translateY(8%) rotate(14deg)}28%{left:-20px;transform:translateY(105%) rotate(14deg)}
+29%,49%{left:auto;right:-20px;transform:translateY(105%) rotate(-14deg)}50%{left:auto;right:-20px;transform:translateY(105%) rotate(-14deg)}56%,72%{left:auto;right:-14px;transform:translateY(8%) rotate(-14deg)}78%,100%{left:auto;right:-20px;transform:translateY(105%) rotate(-14deg)}}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="rst" class="hide">↻ OD NOWA</button>
@@ -400,7 +404,8 @@ function drawDancers(){if($('menu').classList.contains('hide'))return;const h=im
 let last=0,acc=0;function loop(t){acc+=Math.min(.1,(t-last)/1000||0);last=t;while(acc>1/120){step(1/120);acc-=1/120}draw();drawDancers();requestAnimationFrame(loop)}
 sync();requestAnimationFrame(loop);setInterval(()=>{if(!$('menu').classList.contains('hide'))sync()},4000);
 /* auto-aktualizacja: gdy na serwerze jest nowsza wersja (version.txt), przeładuj grę w menu */
-const VER=18;
+$('menu').insertAdjacentHTML('afterend','<img id="stik" src="stik.webp" alt="">');
+const VER=19;
 async function checkVer(){if(location.protocol!=='https:'||$('menu').classList.contains('hide'))return;
  try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=parseInt(await r.text(),10);
   if(v>VER&&new URLSearchParams(location.search).get('v')!==String(v))location.replace(location.pathname+'?v='+v)}catch(e){}}
