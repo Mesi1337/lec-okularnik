@@ -74,7 +74,7 @@ async function save(name,m){const k=keyOf(name);const rec={n:name,m};
 
 /* prawdziwy bocian: fot. Charles J. Sharp, CC BY-SA 4.0 (Wikimedia Commons); niebo wycinane w przeglądarce */
 let stork=null;(()=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{try{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.drawImage(i,0,0);const d=g.getImageData(0,0,c.width,c.height),p=d.data;
- for(let k=0;k<p.length;k+=4){const blue=p[k+2]-p[k];if(blue>22&&p[k+2]>90)p[k+3]=blue>40?0:Math.round(255*(40-blue)/18)}g.putImageData(d,0,0);stork=c}catch(e){}};
+ for(let k=0;k<p.length;k+=4){const blue=p[k+2]-p[k];if(blue>14&&p[k+2]>90)p[k+3]=blue>28?0:Math.round(255*(28-blue)/14)}g.putImageData(d,0,0);stork=c}catch(e){}};
  i.src='https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/White_stork_%28Ciconia_ciconia%29_in_flight_with_transmitter.jpg/500px-White_stork_%28Ciconia_ciconia%29_in_flight_with_transmitter.jpg'})();
 
 /* ---------- dźwięk ---------- */
