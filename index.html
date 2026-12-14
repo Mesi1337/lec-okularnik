@@ -50,7 +50,7 @@ h1{background:linear-gradient(100deg,#d4213d 30%,#ffb300 45%,#fff3a0 50%,#ffb300
 <div id="menu"><div id="card">
 <h1>LEĆ, OKULARNIK!</h1>
 <div id="end" class="hide"><div id="res"></div><div id="resTxt" class="sub"></div></div>
-<div class="sub" id="help">Przytrzymaj palec: Okularnik skacze. Przesuń w górę lub w dół, żeby ustawić kąt. Puść, gdy jest w żółtym kółku.<br>W locie dotknij, żeby się odbić. Chmury dają kopa i odbicie. <b style="color:#1c8a2c">Zielone od 500 m</b>, <b style="color:#7a2bc4">fioletowe od 1000 m</b>, <b style="color:#b57600">złote od 1500 m</b> walą mocniej.</div>
+<div class="sub" id="help">Przytrzymaj palec: Okularnik skacze. Kąt liczy się od miejsca, gdzie dotkniesz: przesuwaj palec w górę, żeby go zwiększyć. Puść, gdy jest w żółtym kółku.<br>W locie dotknij, żeby się odbić. Chmury dają kopa i odbicie. <b style="color:#1c8a2c">Zielone od 500 m</b>, <b style="color:#7a2bc4">fioletowe od 1000 m</b>, <b style="color:#b57600">złote od 1500 m</b> walą mocniej.</div>
 <div class="row"><div class="pick"><img id="p0" alt="">Brodacz bije</div><div class="pick"><img id="p1" alt="">Okularnik lata</div></div>
 <input id="nick" maxlength="14" placeholder="Twoja ksywka" autocomplete="off">
 <button id="go">GRAMY!</button>
@@ -199,7 +199,7 @@ function drawBow(){const b=G.bow;if(!b||SX(b.x)>W+20||SX(b.x+BOW_L)<-20)return;c
 function genClouds(){while(G.nextC<G.bx+140){const hi=Math.random()<.25;let tier=0;for(let i=TIER.length-1;i>0;i--)if(G.nextC>=TIER[i].from&&Math.random()<TIER[i].chance){tier=i;break}G.clouds.push({x:G.nextC,y:hi?30+Math.random()*30:6+Math.random()*22,used:false,tier});G.nextC+=40+Math.random()*45+G.nextC*.07}
  G.clouds=G.clouds.filter(c=>c.x>G.bx-60)}
 function press(){
- if(G.st==='ready'){G.st='fall';G.vy=0;G.ang=45;G.hold=true;tone(500,.2,'sine',.1,250)}
+ if(G.st==='ready'){G.st='fall';G.vy=0;G.ang=10;G.hold=true;tone(500,.2,'sine',.1,250)}
  else tap()}
 function release(){if(!G.hold)return;G.hold=false;if(G.st==='fall')tap()}
 function tap(){
@@ -374,8 +374,8 @@ $('go').onclick=()=>{const n=$('nick').value.trim();if(!n){$('nick').focus();$('
  $('menu').classList.add('hide');$('rst').classList.remove('hide');reset();G.st='ready'};
 $('rst').onclick=()=>{reset();G.st='ready';G.msg='Od nowa!';G.msgT=.8};
 let pid=null,y0=0,a0=45;
-cv.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!==null&&G.hold)return;pid=e.pointerId;y0=e.clientY;a0=45;try{cv.setPointerCapture(pid)}catch(_){}press()});
-cv.addEventListener('pointermove',e=>{if(G.hold&&e.pointerId===pid)G.ang=Math.max(10,Math.min(80,a0+(y0-e.clientY)*.35))});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!==null&&G.hold)return;pid=e.pointerId;y0=e.clientY;a0=10;try{cv.setPointerCapture(pid)}catch(_){}press()});
+cv.addEventListener('pointermove',e=>{if(G.hold&&e.pointerId===pid)G.ang=Math.max(10,Math.min(80,a0+(y0-e.clientY)*.4))});
 for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(e.pointerId===pid){pid=null;release()}});
 addEventListener('keydown',e=>{if($('menu').classList.contains('hide')){if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}if(G.hold&&e.code==='ArrowUp')G.ang=Math.min(80,G.ang+3);if(G.hold&&e.code==='ArrowDown')G.ang=Math.max(10,G.ang-3)}});
 addEventListener('keyup',e=>{if(e.code==='Space')release()});
@@ -400,7 +400,7 @@ function drawDancers(){if($('menu').classList.contains('hide'))return;const h=im
 let last=0,acc=0;function loop(t){acc+=Math.min(.1,(t-last)/1000||0);last=t;while(acc>1/120){step(1/120);acc-=1/120}draw();drawDancers();requestAnimationFrame(loop)}
 sync();requestAnimationFrame(loop);setInterval(()=>{if(!$('menu').classList.contains('hide'))sync()},4000);
 /* auto-aktualizacja: gdy na serwerze jest nowsza wersja (version.txt), przeładuj grę w menu */
-const VER=17;
+const VER=18;
 async function checkVer(){if(location.protocol!=='https:'||$('menu').classList.contains('hide'))return;
  try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=parseInt(await r.text(),10);
   if(v>VER&&new URLSearchParams(location.search).get('v')!==String(v))location.replace(location.pathname+'?v='+v)}catch(e){}}
