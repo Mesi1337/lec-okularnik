@@ -16,3 +16,8 @@ Charles J. Sharp, CC BY-SA 4.0, Wikimedia Commons (tło usuwane w grze).
 
 ## Aktualizacje
 Przy każdej zmianie podbij `VER` w `index.html` i tę samą liczbę w `version.txt`. Otwarte gry przeładują się same w menu.
+
+## Ekipowe Wordle (`wordle/`)
+Jedno słowo dziennie (4–6 liter), 7 prób, wspólny ranking Dan / Oskar / Artur.
+Wyniki w tej samej bazie, pod kluczami `scores/wl~gracz~dzień` (`m` = liczba prób, 8 = przegrana).
+Lista słów jest zakodowana (base64) w `wordle/index.html`.

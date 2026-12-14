@@ -100,7 +100,7 @@ async function flushHits(){if(flushing||!RANKING_URL||db)return;flushing=true;
   if(!res.ok)break;const j=await res.json();hits[k]={n:hits[k].n,m:j.m};store.set('la_pend_'+k,(+store.get('la_pend_'+k)||0)-p)}}catch(e){}
  flushing=false;store.set('la_hits',JSON.stringify(hits));draw_hits()}
 function countHit(){const n=$('nick').value.trim()||'Gracz',k=keyOf(n);if(!hits[k])hits[k]={n,m:0};store.set('la_pend_'+k,(+store.get('la_pend_'+k)||0)+1);store.set('la_hits',JSON.stringify(hits));draw_hits();flushHits()}
-function merge(o){for(const k in o||{}){const r=o[k];if(k.startsWith('cnt~')){if(r&&typeof r.m==='number'){hits[k.slice(4)]={n:String(r.n).slice(0,14),m:r.m};store.set('la_hits',JSON.stringify(hits))}continue}if(r&&typeof r.m==='number')board[k]={n:String(r.n).slice(0,14),m:r.m}}
+function merge(o){for(const k in o||{}){const r=o[k];if(k.startsWith('wl~'))continue;if(k.startsWith('cnt~')){if(r&&typeof r.m==='number'){hits[k.slice(4)]={n:String(r.n).slice(0,14),m:r.m};store.set('la_hits',JSON.stringify(hits))}continue}if(r&&typeof r.m==='number')board[k]={n:String(r.n).slice(0,14),m:r.m}}
  board=Object.fromEntries(top10());store.set('la_board',JSON.stringify(board));draw_rank();draw_hits()}
 function top10(){return Object.entries(board).sort((a,b)=>b[1].m-a[1].m).slice(0,10)}
 function draw_rank(){const t=$('rank');t.textContent='';const me=keyOf($('nick').value);
@@ -486,7 +486,7 @@ sync();requestAnimationFrame(loop);setInterval(()=>{if(!$('menu').classList.cont
 $('menu').insertAdjacentHTML('afterend','<img id="stik" src="stik.webp" alt="">');
 for(const k in ITEMS){const c=document.createElement('canvas');c.width=c.height=160;const main=x;x=c.getContext('2d');x.setTransform(2,0,0,2,80,80);try{itemArt(k)}finally{x=main}ICON[k]=c}
 buildSprites();
-const VER=24;
+const VER=25;
 async function checkVer(){if(location.protocol!=='https:'||$('menu').classList.contains('hide'))return;
  try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=parseInt(await r.text(),10);
   if(v>VER&&new URLSearchParams(location.search).get('v')!==String(v))location.replace(location.pathname+'?v='+v)}catch(e){}}

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Ekipowe Wordle</title>
+<style>
+:root{--bg:#121213;--fg:#f4f4f5;--mut:#9a9aa0;--line:#3a3a3c;--key:#6b6d70;--ok:#3f9142;--near:#b39422;--no:#323234}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;text-align:center;touch-action:manipulation}
+main{max-width:500px;margin:0 auto;padding:8px 6px calc(16px + env(safe-area-inset-bottom))}
+h1{font-size:22px;letter-spacing:2px}
+.small{color:var(--mut);font-size:13px;margin-top:2px}
+.tabs{display:flex;gap:6px;margin:8px 0}
+button{font:inherit;color:var(--fg);background:var(--line);border:0;border-radius:6px;padding:9px;cursor:pointer}
+.tabs button{flex:1}.tabs button.on{background:var(--ok)}
+#grid{display:grid;gap:5px;justify-content:center;margin:8px 0}
+.row{display:flex;gap:5px}.row.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.c{width:min(46px,6.2vh);height:min(46px,6.2vh);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:min(24px,3.4vh);border-radius:4px}
+.ok{background:var(--ok)!important;border-color:var(--ok)!important}
+.near{background:var(--near)!important;border-color:var(--near)!important}
+.no{background:var(--no)!important;border-color:var(--no)!important}
+#msg{min-height:22px;font-weight:600}
+.kr{display:flex;gap:4px;justify-content:center;margin-top:5px}
+.kr button{flex:1;padding:0;height:46px;background:var(--key);font-weight:700;font-size:15px;min-width:0}
+.kr button.wide{flex:1.7;font-size:13px}
+table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:15px}
+td,th{padding:7px 3px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500;font-size:12px}
+tr.me{background:#22301f}
+.bar{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:13px}
+.bar i{display:block;background:var(--ok);font-style:normal;text-align:right;padding:2px 6px;border-radius:3px;min-width:24px}
+h2{font-size:16px;margin-top:10px}
+#who{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:30px}
+#who button{font-size:22px;padding:16px;max-width:320px;width:100%;margin:0 auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>EKIPOWE WORDLE</h1>
+<div class="small"><span id="info"></span> · grasz jako <b id="me"></b> <a href="#" id="change" style="color:var(--mut)">zmień</a></div>
+<div class="small">Następne słowo za <b id="cd"></b></div>
+<div class="tabs"><button id="tPlay" class="on">Gra</button><button id="tRank">Ranking</button></div>
+<section id="play"><div id="grid"></div><div id="msg" aria-live="polite">Łączę z bazą…</div><div id="kb"></div></section>
+<section id="rank" hidden>
+<div class="small" id="net"></div>
+<h2>Dzisiaj</h2><table id="today"></table>
+<h2>Ranking ogólny</h2><table id="all"></table>
+<div class="small">Punkty: wygrana w 1. próbie = 7, w 2. = 6 … w 7. = 1, przegrana = 0</div>
+<h2>Twój rozkład prób</h2><div id="dist"></div>
+</section>
+</main>
+<div id="who" hidden><h1>Kim jesteś?</h1></div>
+<script>
+const DB="https://lec-okularnik-default-rtdb.firebaseio.com/scores";
+const PLAYERS=["Dan","Oskar","Artur"],ROWS=7,START=Date.UTC(2026,11,14);
+const WORDS=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("WyJBUlRVUiIsICJPU0tBUiIsICJFS0lQQSIsICJURUFNIiwgIkdSQUNaIiwgIkxJREVSIiwgIlNaRUYiLCAiR0/FmsSGIiwgIlpJT01FSyIsICJCUkFUIiwgIk3FgU9EWSIsICJTVEFSWSIsICJXVUpFSyIsICJCWUtVIiwgIk1PUkRPIiwgIktPTEXFmiIsICJQQUNaS0EiLCAiRFVFVCIsICJLVU1QRUwiLCAiS1VNUExFIiwgIkVLSVDEhCIsICJFS0lQWSIsICJFS0lQS0EiLCAiV1JPR0kiLCAiS1LDk0xJSyIsICJCT1NTIiwgIk1JU1RSWiIsICJLSUJJQyIsICJHUkHEhiIsICJHUkFNWSIsICJMRVZFTCIsICJNSVNKQSIsICJRVUVTVCIsICJNT0JZIiwgIkxPT1QiLCAiRFJPUCIsICJTS0lMTCIsICJSQU5LIiwgIlJBTkdBIiwgIk1FQ1oiLCAiUlVOREEiLCAiVFVSTiIsICJTVEFSVCIsICJNRVRBIiwgIlBBVVpBIiwgIlNQQVdOIiwgIk1BUEEiLCAiVFJZQiIsICJURUFNWSIsICJTT0xPIiwgIlBBUkEiLCAiU1FVQUQiLCAiQVJFTkEiLCAiTE9CQlkiLCAiU0VSV0VSIiwgIktMQVdBIiwgIk1ZU1oiLCAiRUtSQU4iLCAiTU9OSVQiLCAiS0FSVEEiLCAiUFJPQ0VTIiwgIkRZU0siLCAiS0FCRUwiLCAiS0xJSyIsICJMQUdJIiwgIlBJTkciLCAiRlBTWSIsICJNT0RZIiwgIlNLSU5ZIiwgIkFVRElPIiwgIlBBRFpJSyIsICJMQVBUT1AiLCAiUEVDRVQiLCAiU1BSWsSYVCIsICJQQU1JxJjEhiIsICJSQU1LQSIsICJaRUdBUiIsICJNT1VTRSIsICJLVVJTT1IiLCAiS0xBV1kiLCAiSE9SUk9SIiwgIlNUUkFDSCIsICJERU1PTiIsICJEVUNIIiwgIlpPTUJJRSIsICJQT1RXw5NSIiwgIkJFU1RJQSIsICJDSUXFgyIsICJNUk9LIiwgIkJVTktFUiIsICJTQ0hST04iLCAiVFJVUFkiLCAiS1JFVyIsICJXSURNTyIsICJLTMSEVFdBIiwgIkNaQVJZIiwgIk1BR0lBIiwgIk9HSUXFgyIsICJNUsOTWiIsICJCVVJaQSIsICJOT0NOWSIsICJDSUVNTk8iLCAiTVVNSUEiLCAiV0FNUElSIiwgIlVQScOTUiIsICLFgU9XQ0EiLCAiWkpBV0EiLCAiVVDDk1IiLCAiU1RSWkHFgSIsICJGUkFHIiwgIktJTEwiLCAiQ0xVVENIIiwgIlJVU0giLCAiQ0FNUCIsICJTTU9LRSIsICJGTEFTSCIsICJERUFHTCIsICJCT01CQSIsICJQTEFOVCIsICJERUZVU0UiLCAiVEVSUk9SIiwgIlNLT0siLCAiS1VDTklKIiwgIlNQUkFZIiwgIlJFQ09JTCIsICJUQUtUWUsiLCAiQ0VMVUoiLCAiQUlNU1kiLCAiU05JUEVSIiwgIlNOQUpQQSIsICJQSVNUT0wiLCAiR1JBTkFUIiwgIk9CUk9OQSIsICJBVEFLIiwgIlpBU0nEmEciLCAiQ0VMTklLIiwgIkRJU0NPIiwgIkNaQVQiLCAiR8WBT1MiLCAiTUlLUk8iLCAiQ0FMTCIsICJNRU1ZIiwgIsW7QVJUIiwgIlRST0xMIiwgIlNQQU0iLCAixZpNSUVDSCIsICJCRUtBIiwgIk5JQ0UiLCAiU09SUlkiLCAiTk9PQiIsICJCT1RZIiwgIlNUUkVBTSIsICJMSVZFIiwgIldJRFoiLCAiQ0hBVCIsICJHQURLQSIsICJIRUhFIiwgIlNJRU1BIiwgIk5BUkEiLCAiTUFJTCIsICJTVEFUVVMiLCAiS0FOQcWBIiwgIlJBTkVLIiwgIlBJxIRURUsiLCAiU09CT1RBIiwgIktBV0EiLCAiUElXTyIsICJQSVpaQSIsICLFu0FSQ0lFIiwgIkfFgcOTRCIsICJTRU5OWSIsICJaR09OIiwgIlpHVUJBIiwgIldUT1BBIiwgIkRSQU1BIiwgIkZPQ0giLCAiSFVNT1IiLCAixZpXSVIiLCAiSEHFgUFTIiwgIkNJU1pBIiwgIlBMQU4iLCAiS0lOTyIsICJHUklMTCIsICJPR1LDk0QiLCAiVEFSQVMiLCAiQkFTRU4iLCAiTVVaWUsiLCAiRklMTSIsICJTRVJJQUwiLCAiS09DWUsiLCAiS09UWSIsICJLT1RFSyIsICJXWUdSQcSGIiwgIldZR1JBxYEiLCAiUFVOS1QiLCAiU1pBTlNBIiwgIkZBUlQiLCAiUEVDSCIsICJSRVdBTsW7IiwgIlVDSUVDWiIsICJTS1JZSiIsICJTWlVLQUoiLCAiWk5BSkTFuSIsICJXQklKQUoiLCAiUE9XUsOTVCIsICJSQVRVSiIsICJMRUNaIiwgIkhFQUwiLCAiUEFExYFFxZoiLCAixbtZSkVNWSIsICJQQU5JS0EiLCAiU1pBxYEiLCAiTkVSV1kiLCAiUkFET8WaxIYiLCAiV1NUWUQiLCAiWsWBT8WaxIYiLCAiU01VVEVLIiwgIlNaT0siLCAiU1RSRVMiLCAiSE9TVCIsICJJVEVNWSIsICJCUk9OSUUiLCAiWkJST0pBIiwgIkhFxYFNIiwgIkFNTU8iLCAiTkFCw5NKIiwgIk1FRFlLIiwgIkxFS0kiLCAiUExFQ0FLIiwgIktMVUNaIiwgIkRSWldJIiwgIk1BUEtJIiwgIkZBQlXFgUEiLCAiU1RPUlkiLCAiU0FWRSIsICJQQVRDSCIsICJVUERBVEUiLCAiQlVHSSIsICJDUkFTSCIsICJHTElUQ0giLCAiQ0hFQVQiLCAiSEFLRVIiLCAiUkFJRCIsICJMT09URVIiLCAiUE9USU9OIiwgIkJPWMOTVyIsICJLT0NVUiIsICJQSUVTIiwgIkdBUkHFuyIsICJBVVRPIiwgIkZVUkEiLCAiS0/FgU8iLCAiVFJBU0EiLCAiVVJMT1AiLCAiV1lKQVpEIiwgIldZUEFEIiwgIkdSVVBBIiwgIlRBTklFQyIsICJXw5NES0EiLCAiU09LSSIsICJOQVDDk0oiLCAiTVVaWUtBIiwgIlpBQkFXQSIsICLFmlBJRVciLCAixbtBUlRZIiwgIlNaVE9TIiwgIktPWkFLIiwgIkVQSUNLSSIsICJEUklGVCIsICJST1dFUiIsICJSWU5FSyIsICJET01LSSIsICJQxIRDWkVLIiwgIkdBTUVSIiwgIkdBTUlORyIsICJHUklORCIsICJSQU5LRUQiLCAiUkFOS0VSIiwgIlNLUklNIiwgIlJBSURZIiwgIk5FUkYiLCAiQlVGRiIsICJCVUlMRCIsICJDUkFGVCIsICJDUkFGVFkiLCAiTU9EREVSIiwgIkdSQUNaRSIsICJLSUxMRVIiLCAiRlJBR0kiLCAiU0tJTExFIiwgIkFJTUlORyIsICJXWVBBUyIsICJOT09CWSIsICJTS1JJUFQiLCAiRU1PVEUiLCAiUElOR0VSIl0="),c=>c.charCodeAt(0))));
+const $=id=>document.getElementById(id);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* dzień liczony według czasu w Polsce, taki sam na każdym urządzeniu */
+function warsaw(){const p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(x=>p[x.type]=+x.value);return p}
+const dayNo=()=>{const p=warsaw();return Math.round((Date.UTC(p.year,p.month-1,p.day)-START)/864e5)};
+const DAY=dayNo();
+function wordFor(d){const n=WORDS.length,cycle=Math.floor(d/n),a=WORDS.slice();let s=(1337+cycle*7919)>>>0;
+ const rnd=()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+ for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ return a[((d%n)+n)%n]}
+const WORD=wordFor(DAY),LEN=WORD.length;
+
+let me=store.get('wl_me'),guesses=[],cur='',done=false,ready=false,results={},online=false;
+const key=(p,d)=>'wl~'+p+'~'+d;
+
+function score(g){const r=Array(LEN).fill('no'),left={};
+ for(let i=0;i<LEN;i++)if(g[i]===WORD[i])r[i]='ok';else left[WORD[i]]=(left[WORD[i]]||0)+1;
+ for(let i=0;i<LEN;i++)if(r[i]!=='ok'&&left[g[i]]>0){r[i]='near';left[g[i]]--}
+ return r}
+
+/* ---------- baza: wpis {n: gracz, m: liczba prób, 8 = przegrana} ---------- */
+async function load(){
+ try{const r=await fetch(DB+'.json',{cache:'no-store'});if(!r.ok)throw 0;const o=await r.json()||{};results={};
+  for(const k in o){const [t,p,d]=k.split('~');if(t==='wl'&&PLAYERS.includes(p))(results[p]=results[p]||{})[+d]=o[k].m}
+  online=true}catch(e){online=false}
+ if(online)for(const p of PLAYERS){const m=store.get('wl_res_'+p+'_'+DAY);if(m&&!results[p]?.[DAY])await send(p,m)}
+ renderRank()}
+async function send(p,m){
+ try{const r=await fetch(DB+'/'+key(p,DAY)+'.json',{method:'PUT',body:JSON.stringify({n:p,m})});if(!r.ok)throw 0;(results[p]=results[p]||{})[DAY]=m;return true}catch(e){return false}}
+
+/* ---------- plansza ---------- */
+function renderGrid(){const g=$('grid');g.textContent='';
+ for(let y=0;y<ROWS;y++){const row=document.createElement('div');row.className='row';const w=guesses[y]||(y===guesses.length&&!done?cur:''),s=guesses[y]?score(w):null;
+  for(let x=0;x<LEN;x++){const c=document.createElement('div');c.className='c'+(s?' '+s[x]:'');c.textContent=w[x]||'';row.appendChild(c)}g.appendChild(row)}
+ const best={},val={no:1,near:2,ok:3};guesses.forEach(w=>score(w).forEach((s,i)=>{if(!best[w[i]]||val[s]>val[best[w[i]]])best[w[i]]=s}));
+ document.querySelectorAll('#kb button[data-k]').forEach(b=>b.className=(b.dataset.k.length>1?'wide ':'')+(best[b.dataset.k]||''))}
+["QWERTYUIOP","ASDFGHJKL","ZXCVBNM","ĄĆĘŁŃÓŚŹŻ"].forEach((r,i)=>{const d=document.createElement('div');d.className='kr';
+ const ks=[...r];if(i===2){ks.unshift('Enter');ks.push('⌫')}
+ ks.forEach(k=>{const b=document.createElement('button');b.textContent=k==='Enter'?'OK':k;b.dataset.k=k;b.onclick=()=>{b.blur();press(k)};d.appendChild(b)});$('kb').appendChild(d)});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||!$('who').hidden||$('play').hidden)return;
+ if(e.key==='Enter'){e.preventDefault();press('Enter')}else if(e.key==='Backspace')press('⌫');
+ else{const k=e.key.toUpperCase();if(/^[A-ZĄĆĘŁŃÓŚŹŻ]$/.test(k))press(k)}});
+
+function press(k){if(!ready||done)return;
+ if(k==='⌫')cur=cur.slice(0,-1);
+ else if(k==='Enter'){if(cur.length<LEN){const row=$('grid').children[guesses.length];row.classList.add('shake');setTimeout(()=>row.classList.remove('shake'),400);$('msg').textContent='Za mało liter';return}
+  guesses.push(cur);cur='';store.set('wl_g_'+me+'_'+DAY,guesses);
+  const win=guesses.at(-1)===WORD;if(win||guesses.length===ROWS)finish(win?guesses.length:8);else $('msg').textContent=''}
+ else if(cur.length<LEN)cur+=k;
+ renderGrid()}
+
+async function finish(m){done=true;store.set('wl_res_'+me+'_'+DAY,m);
+ const t=m<8?'Brawo! Zgadnięte w '+m+'/'+ROWS:'Niestety. Słowo to '+WORD;$('msg').textContent=t;
+ const ok=await send(me,m);if(!ok)$('msg').textContent=t+' (wynik nie wysłany, odśwież stronę, gdy będzie internet)';
+ load()}
+
+async function begin(){ready=false;done=false;cur='';$('me').textContent=me;$('info').textContent='Słowo #'+(DAY+1)+' · '+LEN+' liter'+(LEN<5?'y':'');
+ guesses=store.get('wl_g_'+me+'_'+DAY)||[];renderGrid();$('msg').textContent='Łączę z bazą…';
+ await load();
+ const remote=results[me]?.[DAY],local=store.get('wl_res_'+me+'_'+DAY),m=remote||local;
+ done=!!m||guesses.includes(WORD)||guesses.length>=ROWS;ready=true;
+ $('msg').textContent=m?(m<8?'Dzisiaj już zgadnięte: '+m+'/'+ROWS:'Dzisiaj nie poszło. Słowo to '+WORD):online?'':'Brak połączenia z bazą';
+ renderGrid()}
+
+/* ---------- ranking ---------- */
+function stats(p){const r=results[p]||{},days=Object.keys(r).map(Number).sort((a,b)=>a-b);let w=0,pts=0,run=0,best=0,prev=null;const dist=Array(ROWS).fill(0);
+ for(const d of days){const m=r[d];if(m<8){w++;pts+=8-m;dist[m-1]++;run=prev===d-1?run+1:1;prev=d;best=Math.max(best,run)}else{run=0;prev=null}}
+ const streak=prev!==null&&prev>=DAY-1&&!(r[DAY]>=8)?run:0;
+ return{p,g:days.length,w,pts,streak,best,dist,avg:w?dist.reduce((s,n,i)=>s+n*(i+1),0)/w:0}}
+function table(el,head,rows){el.textContent='';const h=el.insertRow();head.forEach(x=>{const th=document.createElement('th');th.textContent=x;h.appendChild(th)});
+ rows.forEach(([p,...c])=>{const tr=el.insertRow();if(p===me)tr.className='me';c.forEach(x=>tr.insertCell().textContent=x)})}
+function renderRank(){$('net').textContent=online?'Ranking wspólny · online':'Brak połączenia z bazą, odśwież później';
+ table($('today'),['Gracz','Wynik'],PLAYERS.map(p=>{const m=results[p]?.[DAY];return[p,p,!m?'jeszcze nie grał':m<8?'✅ '+m+'/'+ROWS:'❌ X/'+ROWS]}));
+ const s=PLAYERS.map(stats).sort((a,b)=>b.pts-a.pts||b.w-a.w||a.g-b.g);
+ table($('all'),['#','Gracz','Pkt','Gry','Wygr.','Śr.','Seria','Rekord'],s.map((x,i)=>[x.p,['🥇','🥈','🥉'][i],x.p,x.pts,x.g,x.g?Math.round(100*x.w/x.g)+'%':'–',x.w?x.avg.toFixed(1):'–',x.streak,x.best]));
+ const mine=stats(me||PLAYERS[0]),max=Math.max(1,...mine.dist),d=$('dist');d.textContent='';
+ mine.dist.forEach((n,i)=>{const row=document.createElement('div');row.className='bar';const b=document.createElement('i');b.style.width=(n/max*85)+'%';b.textContent=n;row.append(i+1,b);d.appendChild(row)})}
+
+function tab(r){$('play').hidden=r;$('rank').hidden=!r;$('tRank').classList.toggle('on',r);$('tPlay').classList.toggle('on',!r);if(r)load()}
+$('tPlay').onclick=()=>tab(false);$('tRank').onclick=()=>tab(true);
+PLAYERS.forEach(p=>{const b=document.createElement('button');b.textContent=p;b.onclick=()=>{me=p;store.set('wl_me',p);$('who').hidden=true;begin()};$('who').appendChild(b)});
+$('change').onclick=e=>{e.preventDefault();$('who').hidden=false};
+function tick(){if(dayNo()!==DAY){location.reload();return}const p=warsaw(),s=86400-(p.hour*3600+p.minute*60+p.second),z=n=>String(n).padStart(2,'0');$('cd').textContent=z(s/3600|0)+':'+z(s/60%60|0)+':'+z(s%60)}
+tick();setInterval(tick,1000);setInterval(()=>{if(!$('rank').hidden)load()},30000);
+if(PLAYERS.includes(me))begin();else{$('who').hidden=false;renderGrid()}
+</script>
+</body>
+</html>
