@@ -1,0 +1,1 @@
+# lec-okularnik
