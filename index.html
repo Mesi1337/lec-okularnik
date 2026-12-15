@@ -268,20 +268,30 @@ function drawCombo(){const n=G.combo;if(G.st!=='fly'||n<2)return;const col=combo
  x.save();x.translate(W/2,cy);if(n>=7){x.save();x.rotate(G.t*.9);x.globalAlpha=.28;x.fillStyle=col;for(let i=0;i<12;i++){x.rotate(Math.PI/6);x.beginPath();x.moveTo(0,0);x.lineTo(sz*2.3,-9);x.lineTo(sz*2.3,9);x.fill()}x.restore()}
  x.rotate(Math.sin(G.t*7)*Math.min(.09,n*.008));text('×'+n,0,0,sz,col);text('COMBO',0,sz*.55,sz*.4,'#fff');x.restore()}
 /* pokazówka anime po nowym rekordzie (ok. 4 s, dotknięcie pomija) */
-var AN={bg:new Image(),fg:new Image()};AN.bg.src='anime_bg.webp';AN.fg.src='anime_fg.webp';
+const PROF={
+ jp:{bg:'anime_bg.webp',fg:'anime_fg.webp',pts:[[286,330],[452,296],[548,292],[600,330]],top:'新記録！',mid:'NOWY REKORD!',unit:' m',lang:'ja-JP',say:'すごーい！新記録！やったね！',col:['#ff4fb0','#ffd21f','#4fd1ff']},
+ zh:{bg:'anime2_bg.webp',fg:'anime2_fg.webp',pts:[[300,340],[440,310],[545,320],[520,420]],top:'新纪录！',mid:'破纪录了！',unit:' 米',lang:'zh-CN',say:'太棒了！新纪录！你真厉害！',col:['#ff3b30','#ffd21f','#7dff6a']}};
+var AN={};for(const k in PROF){AN[k]={bg:new Image(),fg:new Image()};AN[k].bg.src=PROF[k].bg;AN[k].fg.src=PROF[k].fg}
+function profOf(name){const k=(name||'').toLowerCase().trim();return k==='oskar'?'zh':'jp'}
 const AN_LEN=4.2;
-function animeSound(){if(muted||!ac)return;const at=(ms,f)=>setTimeout(()=>{if($('anime')&&!muted)f()},ms);
+function animeSound(p){if(muted||!ac)return;if(p==='zh')return animeSoundZh();const at=(ms,f)=>setTimeout(()=>{if($('anime')&&!muted)f()},ms);
  tone(180,.45,'sawtooth',.16,2200); /* świst */
  at(420,()=>{tone(90,.35,'square',.3,40);tone(1760,.5,'triangle',.22,3520)}); /* "szakiin" */
  [1047,1319,1568,2093,1568,2093,2637].forEach((f,i)=>at(620+i*85,()=>tone(f,.22,'triangle',.18,f*1.01))); /* kira-kira */
  [[784,0],[784,140],[784,280],[1047,420],[988,700],[1047,860],[1319,1040]].forEach(([f,t],i)=>at(1500+t,()=>{tone(f,i===6?.9:.16,'square',.11,f);tone(f/2,i===6?.9:.16,'triangle',.14,f/2)})); /* fanfara */
  [2900,3050,3200,3350].forEach((t,i)=>at(t,()=>tone(2400+i*350,.18,'sine',.12,4200)))}
-function animeVoice(){try{if(muted||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance('すごーい！新記録！やったね！');u.lang='ja-JP';u.pitch=1.7;u.rate=1.15;u.volume=1;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('ja'));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
-function anime(m,name){if($('anime'))return;const d=document.createElement('div');d.id='anime';const c=document.createElement('canvas');d.appendChild(c);document.body.appendChild(d);
+function animeSoundZh(){const at=(ms,f)=>setTimeout(()=>{if($('anime')&&!muted)f()},ms);
+ tone(120,.9,'sine',.35,60);tone(240,.9,'triangle',.2,120); /* gong */
+ at(300,()=>{tone(1500,.6,'sine',.15,1480);tone(2250,.5,'sine',.1,2230)});
+ [523,587,659,784,880,784,880,1175].forEach((f,i)=>at(500+i*110,()=>{tone(f,.28,'triangle',.2,f*1.005);tone(f*2,.2,'sine',.08,f*2)})); /* guzheng */
+ [[880,0],[784,180],[659,360],[784,540],[880,720],[1175,1000]].forEach(([f,t],i)=>at(1600+t,()=>tone(f,i===5?1:.22,'sawtooth',.07,f))); /* erhu */
+ at(2900,()=>{tone(90,.6,'sine',.35,50)});[3000,3150,3300,3450].forEach((t,i)=>at(t,()=>tone(2600+i*300,.18,'sine',.1,4000)))}
+function animeVoice(p){try{if(muted||!window.speechSynthesis)return;const P=PROF[p||'jp'],u=new SpeechSynthesisUtterance(P.say);u.lang=P.lang;u.pitch=p==='zh'?1.5:1.7;u.rate=1.1;u.volume=1;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.replace('_','-').startsWith(P.lang.slice(0,2)));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function anime(m,name){if($('anime'))return;const pk=profOf(name),PF=PROF[pk],AN_=AN[pk];const d=document.createElement('div');d.id='anime';const c=document.createElement('canvas');d.appendChild(c);document.body.appendChild(d);
  const g=c.getContext('2d'),w=innerWidth,h=innerHeight,q=Math.min(2,devicePixelRatio||1);c.width=w*q;c.height=h*q;g.scale(q,q);
  const t0=performance.now(),done=()=>{if(!d.isConnected)return;d.remove();try{speechSynthesis.cancel()}catch(e){}};
  d.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(performance.now()-t0>600)done()});
- animeSound();setTimeout(()=>{if(d.isConnected)animeVoice()},700);setTimeout(done,AN_LEN*1000+400);
+ animeSound(pk);setTimeout(()=>{if(d.isConnected)animeVoice(pk)},700);setTimeout(done,AN_LEN*1000+400);
  const ease=k=>{k=Math.max(0,Math.min(1,k));return 1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2)};
  const star=(px,py,r,a)=>{g.save();g.translate(px,py);g.rotate(a);g.fillStyle='#fff';g.shadowColor='#ffe66b';g.shadowBlur=14;g.beginPath();for(let i=0;i<8;i++){const k=i%2?r*.18:r,an=i*Math.PI/4;g.lineTo(Math.cos(an)*k,Math.sin(an)*k)}g.fill();g.restore()};
  const big=(t,px,py,sz,col,rot)=>{g.save();g.translate(px,py);g.rotate(rot);g.font='italic 900 '+sz+'px system-ui,sans-serif';const tw=g.measureText(t).width;if(tw>w*.94)g.scale(w*.94/tw,w*.94/tw);g.textAlign='center';g.lineJoin='round';g.lineWidth=sz*.3;g.strokeStyle='#1b1030';g.strokeText(t,0,0);g.lineWidth=sz*.12;g.strokeStyle='#fff';g.strokeText(t,0,0);g.fillStyle=col;g.fillText(t,0,0);g.restore()};
@@ -289,21 +299,21 @@ function anime(m,name){if($('anime'))return;const d=document.createElement('div'
   g.globalAlpha=Math.max(0,Math.min(1,t/.12,(AN_LEN+.4-t)/.35));d.style.opacity=g.globalAlpha;g.globalAlpha=1;g.fillStyle='#1b1030';g.fillRect(0,0,w,h);
   const shake=t>.42&&t<.8?(.8-t)*28:0;g.save();g.translate(Math.random()*shake-shake/2,Math.random()*shake-shake/2);
   const layer=(img,z,dx,dy)=>{if(!img.complete||!img.naturalWidth)return;g.save();g.translate(w/2+dx,h/2+dy);g.scale(z,z);g.drawImage(img,ox-w/2,oy-h/2,720*sc,960*sc);g.restore()};
-  layer(AN.bg,1.12+t*.012,-t*3,0);
+  layer(AN_.bg,1.12+t*.012,-t*3,0);
   g.save();g.translate(w/2,h*.45);g.rotate(t*.25);g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,120,220,.13)';for(let i=0;i<16;i++){g.rotate(Math.PI/8);g.beginPath();g.moveTo(0,0);g.lineTo(h,-h*.07);g.lineTo(h,h*.07);g.fill()}g.restore();
-  const z=t<.55?.55+.5*ease(t/.55):1.05+Math.sin((t-.55)*5.5)*.012+(t-.55)*.012;layer(AN.fg,z,(1-ease(t/.5))*-w*.5,Math.sin(t*5.5)*4);
+  const z=t<.55?.55+.5*ease(t/.55):1.05+Math.sin((t-.55)*5.5)*.012+(t-.55)*.012;layer(AN_.fg,z,(1-ease(t/.5))*-w*.5,Math.sin(t*5.5)*4);
   /* punkt na obrazku -> ekran */
   const P=(ix,iy)=>[w/2+(ox+ix*sc-w/2)*z,h/2+(oy+iy*sc-h/2)*z+Math.sin(t*5.5)*4];
-  if(t>.9){const k=(t-.9)%1.3;if(k<.5){const s_=Math.sin(k/.5*Math.PI);star(...P(286,330),34*s_,k*3);star(...P(452,296),24*s_,-k*3)}}
-  if(t>1.1){const k=Math.sin((t-1.1)*9);star(...P(548,292),16+8*k,t*2);star(...P(600,330),10-6*k,-t*3)}
+  if(t>.9){const k=(t-.9)%1.3;if(k<.5){const s_=Math.sin(k/.5*Math.PI);star(...P(...PF.pts[0]),34*s_,k*3);star(...P(...PF.pts[1]),24*s_,-k*3)}}
+  if(t>1.1){const k=Math.sin((t-1.1)*9);star(...P(...PF.pts[2]),16+8*k,t*2);star(...P(...PF.pts[3]),10-6*k,-t*3)}
   for(let i=0;i<22;i++){const k=(t*.55+i*.137)%1;star((i*173)%w,h-k*h*1.05,3+(i%4)*2*Math.sin(k*Math.PI),t*2+i)}
   g.restore();
   /* linie prędkości */
   g.fillStyle='rgba(255,255,255,'+(t<1.4?.75:.35)+')';const R=Math.hypot(w,h)/2;for(let i=0;i<46;i++){const a=i/46*6.283+Math.random()*.08,r0=R*(t<1.4?.55:.72)+Math.random()*R*.2;g.beginPath();g.moveTo(w/2+Math.cos(a)*r0,h/2+Math.sin(a)*r0);g.lineTo(w/2+Math.cos(a-.014)*R*1.1,h/2+Math.sin(a-.014)*R*1.1);g.lineTo(w/2+Math.cos(a+.014)*R*1.1,h/2+Math.sin(a+.014)*R*1.1);g.fill()}
   if(t>.42&&t<.72){g.fillStyle='rgba(255,255,255,'+(.72-t)*3+')';g.fillRect(0,0,w,h)}
-  if(t>.5){const k=ease((t-.5)/.4);big('新記録！',w/2,h*.1-(1-k)*200,Math.min(58,w*.15),'#ff4fb0',-.07)}
-  if(t>1){const k=ease((t-1)/.35);g.save();g.translate(w/2,h*.79);g.scale(k*(1+Math.sin(t*9)*.025),k);big('NOWY REKORD!',0,0,Math.min(54,w*.135),'#ffd21f',-.06);g.restore()}
-  if(t>1.5){const k=ease((t-1.5)/.35);big(name+' · '+m.toFixed(1)+' m',w/2+(1-k)*w,h*.87,Math.min(32,w*.082),'#4fd1ff',-.04)}
+  if(t>.5){const k=ease((t-.5)/.4);big(PF.top,w/2,h*.1-(1-k)*200,Math.min(58,w*.15),PF.col[0],-.07)}
+  if(t>1){const k=ease((t-1)/.35);g.save();g.translate(w/2,h*.79);g.scale(k*(1+Math.sin(t*9)*.025),k);big(PF.mid,0,0,Math.min(54,w*.135),PF.col[1],-.06);g.restore()}
+  if(t>1.5){const k=ease((t-1.5)/.35);big(name+' · '+m.toFixed(1)+PF.unit,w/2+(1-k)*w,h*.87,Math.min(32,w*.082),PF.col[2],-.04)}
   requestAnimationFrame(frame)})()}
 function genClouds(){while(G.nextC<G.bx+140){const hi=Math.random()<.25;let tier=0;for(let i=TIER.length-1;i>0;i--)if(G.nextC>=TIER[i].from&&Math.random()<TIER[i].chance){tier=i;break}G.clouds.push({x:G.nextC,y:hi?30+Math.random()*30:6+Math.random()*22,used:false,tier});G.nextC+=40+Math.random()*45+G.nextC*.07}
  G.clouds=G.clouds.filter(c=>c.x>G.bx-60)}
@@ -530,11 +540,11 @@ buildSprites();
 $('go').insertAdjacentHTML('afterend','<button id="demo" type="button">▶ pokaż rekord</button>');
 $('demo').onclick=()=>{audio();const b=recBest();anime(b?b.m:0,b?b.n:'—')};
 if(window.speechSynthesis){speechSynthesis.getVoices();$('go').addEventListener('click',()=>{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)})}
-const CHLOG=[['27','Pokazówka anime po rekordzie, szybsza tęcza, naklejka z brzuchem'],['26','Nowy Brodacz ze zdjęcia (machanie kijem, taniec)'],['25','Ekipowe Wordle i poprawka rankingu'],['24','Licznik combo z efektami'],['23','Do 10 pierogów, wyższe limity prędkości'],['22','Przedmioty co 500 m (jetpack, parasol, pierogi), auta i postacie na ziemi'],['21','Flagi rekordów, ile brakuje do 1. miejsca, oddalanie kamery przy prędkości'],['20','Naklejki reagujące na grę'],['19','Naklejka wyskakująca w menu'],['18','Kąt liczony od miejsca dotknięcia'],['17','Nowe niebo (dzień, zachód, noc), płomienie i czerwony Okularnik, ładniejsze menu']];
+const CHLOG=[['29','Osobna pokazówka rekordu dla Oskara (chińska)'],['27','Pokazówka anime po rekordzie, szybsza tęcza, naklejka z brzuchem'],['26','Nowy Brodacz ze zdjęcia (machanie kijem, taniec)'],['25','Ekipowe Wordle i poprawka rankingu'],['24','Licznik combo z efektami'],['23','Do 10 pierogów, wyższe limity prędkości'],['22','Przedmioty co 500 m (jetpack, parasol, pierogi), auta i postacie na ziemi'],['21','Flagi rekordów, ile brakuje do 1. miejsca, oddalanie kamery przy prędkości'],['20','Naklejki reagujące na grę'],['19','Naklejka wyskakująca w menu'],['18','Kąt liczony od miejsca dotknięcia'],['17','Nowe niebo (dzień, zachód, noc), płomienie i czerwony Okularnik, ładniejsze menu']];
 function recBest(){const b=top10()[0];return b?{m:b[1].m,n:b[1].n}:null}
 $('cl').innerHTML='<b>Co nowego (v'+CHLOG[0][0]+'):</b> '+CHLOG[0][1]+'<br><span style="opacity:.6">dotknij, żeby zobaczyć wszystkie zmiany</span>';
 $('cl').onclick=()=>{const a=$('clall');a.innerHTML='<div><b style="font-size:16px">Lista zmian</b>'+CHLOG.map(c=>'<p><b>v'+c[0]+'</b> – '+c[1]+'</p>').join('')+'<button type="button" id="clx" style="margin-top:8px;padding:8px 14px;border:3px solid #221a33;border-radius:10px;background:#ffd93d;font-weight:900">Zamknij</button></div>';a.hidden=false;$('clx').onclick=()=>a.hidden=true};
-const VER=28;
+const VER=29;
 async function checkVer(){if(location.protocol!=='https:'||$('menu').classList.contains('hide'))return;
  try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=parseInt(await r.text(),10);
   if(v>VER&&new URLSearchParams(location.search).get('v')!==String(v))location.replace(location.pathname+'?v='+v)}catch(e){}}
