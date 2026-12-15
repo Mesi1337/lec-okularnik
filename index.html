@@ -56,6 +56,7 @@ h1{background:linear-gradient(100deg,#d4213d 30%,#ffb300 45%,#fff3a0 50%,#ffb300
 #inv canvas{position:static;display:block;width:50px;height:50px;flex:none}#inv span{font:900 10px system-ui,sans-serif;color:#221a33;margin-top:-3px}
 #anime{position:fixed;inset:0;z-index:60;touch-action:none}#anime canvas{position:static;display:block;width:100%;height:100%}
 #demo{font:800 13px system-ui,sans-serif;background:#fff;border:2px solid #221a33;border-radius:10px;padding:6px 10px;margin:8px auto 0;display:block;color:#221a33}
+#cl{margin:8px 0 0;padding:8px 10px;border:2px dashed #221a33;border-radius:12px;background:#fff;font-size:12.5px;text-align:left;cursor:pointer}#cl b{color:#d4213d}#clall{position:fixed;inset:0;z-index:70;background:rgba(20,30,60,.85);overflow:auto;padding:16px}#clall>div{max-width:360px;margin:auto;background:#fffaf0;border:4px solid #221a33;border-radius:16px;padding:14px;font-size:13px;color:#221a33;text-align:left}#clall p{margin:6px 0}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="rst" class="hide">↻ OD NOWA</button>
@@ -67,6 +68,7 @@ h1{background:linear-gradient(100deg,#d4213d 30%,#ffb300 45%,#fff3a0 50%,#ffb300
 <div class="row"><div class="pick"><img id="p0" alt="">Brodacz bije</div><div class="pick"><img id="p1" alt="">Okularnik lata</div></div>
 <input id="nick" maxlength="14" placeholder="Twoja ksywka" autocomplete="off">
 <button id="go">GRAMY!</button>
+<div id="cl"></div><div id="clall" hidden></div>
 <div id="board"><canvas class="dancer" width="120" height="260"></canvas><div id="mid">
 <div style="font-weight:900;margin-top:12px">NAJWIĘCEJ UDERZEŃ</div>
 <table style="margin-top:2px"><tbody id="hits"></tbody></table>
@@ -525,10 +527,14 @@ sync();requestAnimationFrame(loop);setInterval(()=>{if(!$('menu').classList.cont
 $('menu').insertAdjacentHTML('afterend','<img id="stik" src="stik.webp" alt="">');
 for(const k in ITEMS){const c=document.createElement('canvas');c.width=c.height=160;const main=x;x=c.getContext('2d');x.setTransform(2,0,0,2,80,80);try{itemArt(k)}finally{x=main}ICON[k]=c}
 buildSprites();
-$('go').insertAdjacentHTML('afterend','<button id="demo" type="button">▶ pokazówka rekordu</button>');
-$('demo').onclick=()=>{audio();anime(1234.5,$('nick').value.trim()||'Gracz')};
+$('go').insertAdjacentHTML('afterend','<button id="demo" type="button">▶ pokaż rekord</button>');
+$('demo').onclick=()=>{audio();const b=recBest();anime(b?b.m:0,b?b.n:'—')};
 if(window.speechSynthesis){speechSynthesis.getVoices();$('go').addEventListener('click',()=>{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)})}
-const VER=27;
+const CHLOG=[['27','Pokazówka anime po rekordzie, szybsza tęcza, naklejka z brzuchem'],['26','Nowy Brodacz ze zdjęcia (machanie kijem, taniec)'],['25','Ekipowe Wordle i poprawka rankingu'],['24','Licznik combo z efektami'],['23','Do 10 pierogów, wyższe limity prędkości'],['22','Przedmioty co 500 m (jetpack, parasol, pierogi), auta i postacie na ziemi'],['21','Flagi rekordów, ile brakuje do 1. miejsca, oddalanie kamery przy prędkości'],['20','Naklejki reagujące na grę'],['19','Naklejka wyskakująca w menu'],['18','Kąt liczony od miejsca dotknięcia'],['17','Nowe niebo (dzień, zachód, noc), płomienie i czerwony Okularnik, ładniejsze menu']];
+function recBest(){const b=top10()[0];return b?{m:b[1].m,n:b[1].n}:null}
+$('cl').innerHTML='<b>Co nowego (v'+CHLOG[0][0]+'):</b> '+CHLOG[0][1]+'<br><span style="opacity:.6">dotknij, żeby zobaczyć wszystkie zmiany</span>';
+$('cl').onclick=()=>{const a=$('clall');a.innerHTML='<div><b style="font-size:16px">Lista zmian</b>'+CHLOG.map(c=>'<p><b>v'+c[0]+'</b> – '+c[1]+'</p>').join('')+'<button type="button" id="clx" style="margin-top:8px;padding:8px 14px;border:3px solid #221a33;border-radius:10px;background:#ffd93d;font-weight:900">Zamknij</button></div>';a.hidden=false;$('clx').onclick=()=>a.hidden=true};
+const VER=28;
 async function checkVer(){if(location.protocol!=='https:'||$('menu').classList.contains('hide'))return;
  try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=parseInt(await r.text(),10);
   if(v>VER&&new URLSearchParams(location.search).get('v')!==String(v))location.replace(location.pathname+'?v='+v)}catch(e){}}
