@@ -58,6 +58,7 @@ h1{background:linear-gradient(100deg,#d4213d 30%,#ffb300 45%,#fff3a0 50%,#ffb300
 #demo{font:800 13px system-ui,sans-serif;background:#fff;border:2px solid #221a33;border-radius:10px;padding:6px 10px;margin:8px auto 0;display:block;color:#221a33}
 #cl{margin:8px 0 0;padding:8px 10px;border:2px dashed #221a33;border-radius:12px;background:#fff;font-size:12.5px;text-align:left;cursor:pointer}#cl b{color:#d4213d}#clall{position:fixed;inset:0;z-index:70;background:rgba(20,30,60,.85);overflow:auto;padding:16px}#clall>div{max-width:360px;margin:auto;background:#fffaf0;border:4px solid #221a33;border-radius:16px;padding:14px;font-size:13px;color:#221a33;text-align:left}#clall p{margin:6px 0}
 #idea{font:800 14px system-ui,sans-serif;background:#fff3a8;border:3px solid #221a33;border-radius:12px;padding:8px 12px;margin-top:8px;width:100%;color:#221a33}#ideabox{position:fixed;inset:0;z-index:70;background:rgba(20,30,60,.85);overflow:auto;padding:16px}#ideabox>div{max-width:360px;margin:auto;background:#fffaf0;border:4px solid #221a33;border-radius:16px;padding:14px;color:#221a33;font-size:13px}#ideabox textarea{width:100%;box-sizing:border-box;height:110px;font:16px system-ui,sans-serif;border:3px solid #221a33;border-radius:10px;padding:8px;-webkit-user-select:text;user-select:text}#ideabox button{margin:8px 6px 0 0;padding:8px 14px;border:3px solid #221a33;border-radius:10px;background:#ffd93d;font-weight:900}
+#ideasList{margin-top:10px;text-align:left;font-size:12.5px}.ih{font-weight:900;margin:8px 0 3px}.ii{padding:4px 8px;margin:3px 0;background:#fff;border:2px solid #221a33;border-radius:8px}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="rst" class="hide">↻ OD NOWA</button>
@@ -115,6 +116,7 @@ function top10(){return Object.entries(board).sort((a,b)=>b[1].m-a[1].m).slice(0
 function draw_rank(){const t=$('rank');t.textContent='';const me=keyOf($('nick').value);
  top10().forEach(([k,r],i)=>{const tr=t.insertRow();if(keyOf(r.n)===me)tr.className='me';if(i<3)tr.className='neon neon'+(i+1);
   tr.insertCell().textContent=['🥇','🥈','🥉'][i]||(i+1)+'.';tr.insertCell().textContent=r.n;tr.insertCell().textContent=r.m.toFixed(1)+' m'});
+ draw_ideas();
  $('mode').textContent=backend==='local'?'Ranking tylko na tym telefonie':'Ranking wspólny · online'}
 async function sync(){
  try{if(db){const s=await db.collection('scores').get();const o={};s.docs.forEach(d=>o[d.id]=d.data());merge(o)}
@@ -562,10 +564,19 @@ buildSprites();
 $('go').insertAdjacentHTML('afterend','<button id="demo" type="button">▶ pokaż rekord</button>');
 $('demo').onclick=()=>{audio();const b=recBest();anime(b?b.m:0,b?b.n:'—')};
 if(window.speechSynthesis){speechSynthesis.getVoices();$('go').addEventListener('click',()=>{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)})}
-const CHLOG=[['32','Przycisk „Zaproponuj zmianę”: pomysły graczy zapisują się w bazie'],['31','Reset rankingu. Rzadsza tęcza. Trudność rośnie z dystansem: burze (porażenie), mniejsze chmury, większy opór powietrza'],['30','Rosyjska pokazówka rekordu dla Puzona'],['29','Osobna pokazówka rekordu dla Oskara (chińska)'],['27','Pokazówka anime po rekordzie, szybsza tęcza, naklejka z brzuchem'],['26','Nowy Brodacz ze zdjęcia (machanie kijem, taniec)'],['25','Ekipowe Wordle i poprawka rankingu'],['24','Licznik combo z efektami'],['23','Do 10 pierogów, wyższe limity prędkości'],['22','Przedmioty co 500 m (jetpack, parasol, pierogi), auta i postacie na ziemi'],['21','Flagi rekordów, ile brakuje do 1. miejsca, oddalanie kamery przy prędkości'],['20','Naklejki reagujące na grę'],['19','Naklejka wyskakująca w menu'],['18','Kąt liczony od miejsca dotknięcia'],['17','Nowe niebo (dzień, zachód, noc), płomienie i czerwony Okularnik, ładniejsze menu']];
+const CHLOG=[['33','Lista propozycji graczy i wprowadzonych zmian na dole menu'],['32','Przycisk „Zaproponuj zmianę”: pomysły graczy zapisują się w bazie'],['31','Reset rankingu. Rzadsza tęcza. Trudność rośnie z dystansem: burze (porażenie), mniejsze chmury, większy opór powietrza'],['30','Rosyjska pokazówka rekordu dla Puzona'],['29','Osobna pokazówka rekordu dla Oskara (chińska)'],['27','Pokazówka anime po rekordzie, szybsza tęcza, naklejka z brzuchem'],['26','Nowy Brodacz ze zdjęcia (machanie kijem, taniec)'],['25','Ekipowe Wordle i poprawka rankingu'],['24','Licznik combo z efektami'],['23','Do 10 pierogów, wyższe limity prędkości'],['22','Przedmioty co 500 m (jetpack, parasol, pierogi), auta i postacie na ziemi'],['21','Flagi rekordów, ile brakuje do 1. miejsca, oddalanie kamery przy prędkości'],['20','Naklejki reagujące na grę'],['19','Naklejka wyskakująca w menu'],['18','Kąt liczony od miejsca dotknięcia'],['17','Nowe niebo (dzień, zachód, noc), płomienie i czerwony Okularnik, ładniejsze menu']];
 function recBest(){const b=top10()[0];return b?{m:b[1].m,n:b[1].n}:null}
 $('cl').innerHTML='<b>Co nowego (v'+CHLOG[0][0]+'):</b> '+CHLOG[0][1]+'<br><span style="opacity:.6">dotknij, żeby zobaczyć wszystkie zmiany</span>';
 $('cl').onclick=()=>{const a=$('clall');a.innerHTML='<div><b style="font-size:16px">Lista zmian</b>'+CHLOG.map(c=>'<p><b>v'+c[0]+'</b> – '+c[1]+'</p>').join('')+'<button type="button" id="clx" style="margin-top:8px;padding:8px 14px;border:3px solid #221a33;border-radius:10px;background:#ffd93d;font-weight:900">Zamknij</button></div>';a.hidden=false;$('clx').onclick=()=>a.hidden=true};
+/* lista propozycji na dole menu: oczekujące (z bazy) + wprowadzone (ręcznie prowadzona lista) */
+const IDEAS_DONE=[]; /* {id:'czas z klucza',n:'Artur',t:'tekst',v:'33'} */
+const IDEAS_HIDE=[]; /* id odrzuconych lub zdublowanych */
+let ideasBox=null;
+function draw_ideas(){if(!ideasBox){ideasBox=document.createElement('div');ideasBox.id='ideasList';$('card').appendChild(ideasBox)}
+ const done=new Set(IDEAS_DONE.map(d=>d.id)),hide=new Set(IDEAS_HIDE),esc=t=>String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+ const pend=Object.entries(ideas).map(([k,i])=>({id:k.split('~')[1],...i})).filter(i=>!done.has(i.id)&&!hide.has(i.id)).sort((a,b)=>b.ts-a.ts).slice(0,6);
+ ideasBox.innerHTML=(pend.length?'<div class="ih">💡 Propozycje graczy (czekają na sprawdzenie)</div>'+pend.map(i=>'<div class="ii"><b>'+esc(i.n)+'</b> propozycja: '+esc(i.t)+'</div>').join(''):'')
+  +(IDEAS_DONE.length?'<div class="ih" style="color:#1c8a2c">✅ Wprowadzone propozycje</div>'+IDEAS_DONE.slice().reverse().map(d=>'<div class="ii"><b>'+esc(d.n)+'</b> propozycja: '+esc(d.t)+' <span style="opacity:.6">(v'+d.v+')</span></div>').join(''):'')}
 /* propozycje zmian od graczy: zapis w bazie jako scores/idea~czas~nick~tekst(base64), m=0 (nie jest wynikiem) */
 $('idea').onclick=()=>{let b=$('ideabox');if(!b){b=document.createElement('div');b.id='ideabox';document.body.appendChild(b)}b.hidden=false;
  const admin=/pomysly/.test(location.search),list=Object.values(ideas).sort((a,c)=>c.ts-a.ts);
@@ -575,8 +586,8 @@ $('idea').onclick=()=>{let b=$('ideabox');if(!b){b=document.createElement('div')
   if(Date.now()-(+store.get('la_idea_t')||0)<20000){m.textContent='Poczekaj chwilę przed kolejną propozycją.';return}
   const nick=$('nick').value.trim()||'Gracz',enc=btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),key='idea~'+Date.now().toString(36)+'~'+keyOf(nick).replace(/~/g,'_')+'~'+enc;
   if(key.length>700){m.textContent='Za długie, skróć trochę.';return}
-  m.textContent='Wysyłam…';try{const r=await fetch(RANKING_URL+'/scores/'+encodeURIComponent(key)+'.json',{method:'PUT',body:JSON.stringify({n:nick.slice(0,14),m:0})});if(!r.ok)throw 0;store.set('la_idea_t',String(Date.now()));m.textContent='✅ Wysłane, dzięki!';$('ideat').value=''}catch(e){m.textContent='❌ Nie udało się wysłać, spróbuj później.'}}};
-const VER=32;
+  m.textContent='Wysyłam…';try{const r=await fetch(RANKING_URL+'/scores/'+encodeURIComponent(key)+'.json',{method:'PUT',body:JSON.stringify({n:nick.slice(0,14),m:0})});if(!r.ok)throw 0;store.set('la_idea_t',String(Date.now()));m.textContent='✅ Wysłane, dzięki!';$('ideat').value='';merge({[key]:{n:nick,m:0}});draw_ideas()}catch(e){m.textContent='❌ Nie udało się wysłać, spróbuj później.'}}};
+const VER=33;
 async function checkVer(){if(location.protocol!=='https:'||$('menu').classList.contains('hide'))return;
  try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=parseInt(await r.text(),10);
   if(v>VER&&new URLSearchParams(location.search).get('v')!==String(v))location.replace(location.pathname+'?v='+v)}catch(e){}}
