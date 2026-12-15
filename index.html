@@ -270,16 +270,23 @@ function drawCombo(){const n=G.combo;if(G.st!=='fly'||n<2)return;const col=combo
 /* pokazówka anime po nowym rekordzie (ok. 4 s, dotknięcie pomija) */
 const PROF={
  jp:{bg:'anime_bg.webp',fg:'anime_fg.webp',pts:[[286,330],[452,296],[548,292],[600,330]],top:'新記録！',mid:'NOWY REKORD!',unit:' m',lang:'ja-JP',say:'すごーい！新記録！やったね！',col:['#ff4fb0','#ffd21f','#4fd1ff']},
+ ru:{bg:'anime3_bg.webp',fg:'anime3_fg.webp',pts:[[310,340],[425,310],[535,320],[560,430]],top:'НОВЫЙ РЕКОРД!',mid:'ТАК ДЕРЖАТЬ!',unit:' м',lang:'ru-RU',say:'Отлично! Новый рекорд! Молодец!',col:['#ff3b30','#ffd21f','#ffffff']},
  zh:{bg:'anime2_bg.webp',fg:'anime2_fg.webp',pts:[[300,340],[440,310],[545,320],[520,420]],top:'新纪录！',mid:'破纪录了！',unit:' 米',lang:'zh-CN',say:'太棒了！新纪录！你真厉害！',col:['#ff3b30','#ffd21f','#7dff6a']}};
 var AN={};for(const k in PROF){AN[k]={bg:new Image(),fg:new Image()};AN[k].bg.src=PROF[k].bg;AN[k].fg.src=PROF[k].fg}
-function profOf(name){const k=(name||'').toLowerCase().trim();return k==='oskar'?'zh':'jp'}
+function profOf(name){const k=(name||'').toLowerCase().trim();return k==='oskar'?'zh':k==='puzon'?'ru':'jp'}
 const AN_LEN=4.2;
-function animeSound(p){if(muted||!ac)return;if(p==='zh')return animeSoundZh();const at=(ms,f)=>setTimeout(()=>{if($('anime')&&!muted)f()},ms);
+function animeSound(p){if(muted||!ac)return;if(p==='ru')return animeSoundRu();if(p==='zh')return animeSoundZh();const at=(ms,f)=>setTimeout(()=>{if($('anime')&&!muted)f()},ms);
  tone(180,.45,'sawtooth',.16,2200); /* świst */
  at(420,()=>{tone(90,.35,'square',.3,40);tone(1760,.5,'triangle',.22,3520)}); /* "szakiin" */
  [1047,1319,1568,2093,1568,2093,2637].forEach((f,i)=>at(620+i*85,()=>tone(f,.22,'triangle',.18,f*1.01))); /* kira-kira */
  [[784,0],[784,140],[784,280],[1047,420],[988,700],[1047,860],[1319,1040]].forEach(([f,t],i)=>at(1500+t,()=>{tone(f,i===6?.9:.16,'square',.11,f);tone(f/2,i===6?.9:.16,'triangle',.14,f/2)})); /* fanfara */
  [2900,3050,3200,3350].forEach((t,i)=>at(t,()=>tone(2400+i*350,.18,'sine',.12,4200)))}
+function animeSoundRu(){const at=(ms,f)=>setTimeout(()=>{if($('anime')&&!muted)f()},ms);
+ tone(110,.5,'sawtooth',.2,55);tone(220,.5,'square',.1,110);
+ /* "Kalinka"-podobna, własna melodia w moll, tempo walczyka kozackiego */
+ [[440,0,.2],[440,220,.2],[523,440,.2],[494,660,.2],[440,880,.4],[392,1300,.2],[440,1520,.2],[330,1740,.5],[330,2300,.2],[392,2520,.2],[440,2740,.2],[494,2960,.2],[523,3180,.45]].forEach(([f,t,d])=>at(300+t,()=>{tone(f,d,'sawtooth',.09,f);tone(f/2,d,'square',.07,f/2)}));
+ [0,880,1740,2520].forEach(t=>at(300+t,()=>{tone(80,.18,'square',.3,40)})); /* bęben */
+ at(3700,()=>{tone(1400,.6,'sine',.12,1380);tone(70,.7,'sine',.3,40)})}
 function animeSoundZh(){const at=(ms,f)=>setTimeout(()=>{if($('anime')&&!muted)f()},ms);
  tone(120,.9,'sine',.35,60);tone(240,.9,'triangle',.2,120); /* gong */
  at(300,()=>{tone(1500,.6,'sine',.15,1480);tone(2250,.5,'sine',.1,2230)});
@@ -540,11 +547,11 @@ buildSprites();
 $('go').insertAdjacentHTML('afterend','<button id="demo" type="button">▶ pokaż rekord</button>');
 $('demo').onclick=()=>{audio();const b=recBest();anime(b?b.m:0,b?b.n:'—')};
 if(window.speechSynthesis){speechSynthesis.getVoices();$('go').addEventListener('click',()=>{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)})}
-const CHLOG=[['29','Osobna pokazówka rekordu dla Oskara (chińska)'],['27','Pokazówka anime po rekordzie, szybsza tęcza, naklejka z brzuchem'],['26','Nowy Brodacz ze zdjęcia (machanie kijem, taniec)'],['25','Ekipowe Wordle i poprawka rankingu'],['24','Licznik combo z efektami'],['23','Do 10 pierogów, wyższe limity prędkości'],['22','Przedmioty co 500 m (jetpack, parasol, pierogi), auta i postacie na ziemi'],['21','Flagi rekordów, ile brakuje do 1. miejsca, oddalanie kamery przy prędkości'],['20','Naklejki reagujące na grę'],['19','Naklejka wyskakująca w menu'],['18','Kąt liczony od miejsca dotknięcia'],['17','Nowe niebo (dzień, zachód, noc), płomienie i czerwony Okularnik, ładniejsze menu']];
+const CHLOG=[['30','Rosyjska pokazówka rekordu dla Puzona'],['29','Osobna pokazówka rekordu dla Oskara (chińska)'],['27','Pokazówka anime po rekordzie, szybsza tęcza, naklejka z brzuchem'],['26','Nowy Brodacz ze zdjęcia (machanie kijem, taniec)'],['25','Ekipowe Wordle i poprawka rankingu'],['24','Licznik combo z efektami'],['23','Do 10 pierogów, wyższe limity prędkości'],['22','Przedmioty co 500 m (jetpack, parasol, pierogi), auta i postacie na ziemi'],['21','Flagi rekordów, ile brakuje do 1. miejsca, oddalanie kamery przy prędkości'],['20','Naklejki reagujące na grę'],['19','Naklejka wyskakująca w menu'],['18','Kąt liczony od miejsca dotknięcia'],['17','Nowe niebo (dzień, zachód, noc), płomienie i czerwony Okularnik, ładniejsze menu']];
 function recBest(){const b=top10()[0];return b?{m:b[1].m,n:b[1].n}:null}
 $('cl').innerHTML='<b>Co nowego (v'+CHLOG[0][0]+'):</b> '+CHLOG[0][1]+'<br><span style="opacity:.6">dotknij, żeby zobaczyć wszystkie zmiany</span>';
 $('cl').onclick=()=>{const a=$('clall');a.innerHTML='<div><b style="font-size:16px">Lista zmian</b>'+CHLOG.map(c=>'<p><b>v'+c[0]+'</b> – '+c[1]+'</p>').join('')+'<button type="button" id="clx" style="margin-top:8px;padding:8px 14px;border:3px solid #221a33;border-radius:10px;background:#ffd93d;font-weight:900">Zamknij</button></div>';a.hidden=false;$('clx').onclick=()=>a.hidden=true};
-const VER=29;
+const VER=30;
 async function checkVer(){if(location.protocol!=='https:'||$('menu').classList.contains('hide'))return;
  try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=parseInt(await r.text(),10);
   if(v>VER&&new URLSearchParams(location.search).get('v')!==String(v))location.replace(location.pathname+'?v='+v)}catch(e){}}
